@@ -859,6 +859,9 @@ test('JS : node --check de chaque module + tests purs (formatHMS, localStorage h
     $out = []; exec(escapeshellarg($node) . ' ' . escapeshellarg(__DIR__ . '/js_v7b.mjs') . ' 2>&1', $out, $rc);
     foreach ($out as $l) { if (str_starts_with($l, 'FAIL')) { ok(false, $l); } }
     ok($rc === 0, 'js_v7b.mjs : ' . end($out));
+    $out = []; exec(escapeshellarg($node) . ' ' . escapeshellarg(__DIR__ . '/mobile_css.mjs') . ' 2>&1', $out, $rc);
+    foreach ($out as $l) { if (str_starts_with($l, 'FAIL')) { ok(false, $l); } }
+    ok($rc === 0, 'mobile_css.mjs : ' . end($out));
     $out = []; exec(escapeshellarg($node) . ' ' . escapeshellarg(__DIR__ . '/js_v8.mjs') . ' 2>&1', $out, $rc);
     foreach ($out as $l) { if (str_starts_with($l, 'FAIL')) { ok(false, $l); } }
     ok($rc === 0, 'js_v8.mjs : ' . end($out));

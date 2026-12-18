@@ -1,5 +1,39 @@
 # Architecture v12 - delta (PRIME sur v11 et l'historique) : XIII ci-dessous ; XII (v11) reste en vigueur
 
+## XIV. Mobile / tactile (PROPOSITION v13, client seul : public/css, public/js, src/View/shell.php ; aucun changement serveur/API/sauvegarde ; vaut aussi pour le build statique XIII)
+### XIV.1 Inventaire (grep)
+- OK déjà : meta viewport (shell.php:14,27) ; panzoom.js = Pointer Events, pinch 2 doigts + pan 1 doigt (l.55-101), `touch-action:none` sur le jardin (garden.css:20) ; drag jardinier en pointerdown/move/up (garden.js:217,284-297) ; @media 900/600 px et reduced-motion (layout.css:12,78,91,98).
+- CASSE : (a) menus cellule/jardinier = `contextmenu` seul (garden.js:94,232), pas d'appui long fiable sur iOS ; (b) semer = HTML5 `draggable`/`dragstart` (garden.js:344,356), inopérant au toucher ; (c) cases `.cell` en :hover seul (garden.css:56,203) ; (d) onglets absolus en haut, 5 libellés dans 360 px, hauteur ~1.9 rem < 44 px (layout.css:57-68,98) ; (e) `.tray 62vh`/`.notebook-page 72vh` : vh instable avec la barre d'URL, body `min-height:100vh` (base.css:6) ; (f) dialogue jardinier `calc(100% - 2rem)` sans max-height (garden.css:223) ; (g) cibles < 44 px : `.zoom-btn` 2 rem, `.btn` ~2.4 rem, `.ctx-item`, `.sell-row .slider`, `.sachet` ; (h) pas de safe-area (viewport-fit absent) ; (i) rubans `.notebook::before/after` à -1.2 rem débordent en x ; (j) menu `.ctx` position:fixed sans clamp bas/droite.
+### XIV.2 Breakpoints (mobile-first additif, ordinateur inchangé > 900 px)
+- `@media (max-width:900px)` (existant, conservé) ; `@media (max-width:600px)` = téléphone ; `@media (pointer:coarse)` = cibles 44 px (indépendant de la largeur) ; `@media (hover:none)` remplace les effets :hover par :active/:focus-visible.
+- Unités : `100dvh` avec repli `100vh` (@supports) ; `.tray` hauteur 55dvh, `.notebook-page` 100% du reste ; `viewport-fit=cover` ajouté aux 2 meta de shell.php ; `padding: max(.8rem, env(safe-area-inset-*))` sur header, barre d'onglets, toast, dialogues.
+- Aucune barre de défilement de page ajoutée au bureau (body overflow:hidden conservé > 900 px) ; en mobile le défilement vertical de page existant (layout.css:92) est gardé, le jardin garde `touch-action:none`, le carnet `overscroll-behavior:contain`.
+### XIV.3 Mise en page mobile (<= 600 px)
+- Header/comptoir compact : `.register-brand` masquée ou 1 ligne, `.money` 1.6 rem, stats en `flex-wrap`, options/langue en icônes 44 px.
+- Onglets : `.tabs` passe de absolute à `position:sticky; bottom:0` (barre basse, 5 boutons `flex:1`, min-height 44 px, safe-area-inset-bottom), `.notebook` sans rubans, `padding-top:0` ; désactivés = `aria-disabled` visuel inchangé. Repli si > 5 libellés : `overflow-x:auto; scroll-snap-type:x proximity`.
+- Boutique/améliorations, Golden Market, guide : grilles en 1 colonne (`.upgrade` grid-areas empilées, bouton pleine largeur), `.bubble-foot .btn` pleine largeur, `.sell-row` en colonne, curseur hauteur 44 px.
+### XIV.4 Gestes (JS ; modules ui/gestures.js NOUVEAU + garden.js + panzoom.js)
+- Appui long = clic droit : `pointerdown` touch/pen, minuteur 500 ms, annulé si déplacement > DRAG_PX (panzoom) / pointerup / pointercancel / 2e doigt ; déclenche le même handler que `contextmenu` (onCellMenu, menu jardinier) avec clientX/Y ; `contextmenu` natif reste (souris) ; un `contextmenu` suivant l'appui long est ignoré (anti-doublon 700 ms) ; `-webkit-touch-callout:none; user-select:none` sur `.cell`, `.gardener`.
+- Semis tactile : pas de DnD HTML5 ; tap sur un sachet = le sélectionne (classe `.armed`), tap sur une case vide = plante (même `actions.plant`), re-tap annule ; le DnD souris reste. Le serveur reste maître (aucune règle client).
+- Jardinier : déjà pointer ; ajouter `touch-action:none` sur l'élément fantôme, seuil DRAG_PX pour distinguer tap/appui long ; cible dépôt via `elementFromPoint` (pas de :hover).
+- Pan : 1 doigt sur fond ou case ; pinch 2 doigts (existant) ; boutons zoom 44 px ; `wheel` souris inchangée. Un glissement annule le tap (panzoom.js:104).
+- Menus `.ctx` : clamp dans `visualViewport` ; sur `max-width:600px` en bottom-sheet (largeur 100 %, items 44 px).
+### XIV.5 Dialogues
+- `dialog.gardener-dialog`, blueprints, options : <= 600 px = plein écran (`width/height:100dvh; max-width:none; margin:0; border-radius:0`), contenu `overflow-y:auto`, bouton Fermer collant en haut, safe-area ; bureau inchangé. Échap/backdrop inchangés ; focus rendu à l'ouvreur.
+### XIV.6 Contraintes
+- CSP stricte, pas d'inline, pas d'innerHTML (createElement/textContent) ; toute couleur (dont `.armed`, bottom-sheet) uniquement dans themes.css via variables ; nouveaux libellés (ex. aria « Sélectionné », « Appui long : menu ») dans i18n/en.js ET fr.js, parité testée ; localStorage en try/catch ; reduced-motion couvre les nouveaux effets.
+### XIV.7 Fichiers et tests
+- dev : public/css/{layout,garden,shop,market,options,base}.css, themes.css (variables), public/js/ui/{gestures(new),garden,panzoom}.js, i18n/{en,fr}.js, src/View/shell.php (viewport-fit seul). qa : tests/mobile_css.mjs (statique : présence viewport-fit, @media 600/coarse/hover:none, dvh, safe-area, pas de couleur littérale hors themes.css, `min-height:44px`/2.75rem sur .tabs button/.zoom-btn/.ctx-item, pas de `style=`/innerHTML) ; tests/gestures.mjs (faux DOM : appui long 500 ms déclenche onCellMenu, annulé par mouvement/up/2e doigt, pas de doublon avec contextmenu ; tap sachet + tap case => actions.plant ; pinch/pan existants non régressés ; clamp menu) ; parité i18n étendue dans la suite existante ; régression : suites actuelles vertes.
+### XIV.8 Objections qa intégrées - SCHÉMA FIGÉ v13 (remplace XIV.4/XIV.7 en cas de conflit)
+- Pan vs appui long : le pan démarre au-delà de DRAG_PX ; l'appui long (500 ms) s'annule au-delà de DRAG_PX, au pointerup/cancel ou au 2e doigt ; un appui long déclenché supprime le tap/clic suivant ; le `contextmenu` qui suit est `preventDefault` + ignoré 700 ms.
+- Jardinier : drag et appui long mutuellement exclusifs (le premier qui s'arme annule l'autre) ; `setPointerCapture` sur le pointeur primaire, pointeurs secondaires ignorés (le pinch reste au jardin).
+- gestures.js ne réagit qu'à `pointerType` touch ou pen ; mouse ne déclenche rien (test dédié) ; le DnD souris reste.
+- Sachet : tap = arme (`aria-pressed=true`, `.armed`) ; tap sur case vide = plante ; sur case occupée = no-op sans erreur, sachet reste armé ; désarmé par Échap, changement d'onglet, fermeture de dialogue, sachet épuisé ou verrouillé (tap sur verrouillé : rien), tap hors du jardin.
+- Clavier : sachet armable par Entrée/Espace ; case plantable par Entrée/Espace si armé ; menu contextuel par Shift+F10 ou touche Menu (même handler).
+- iOS : `-webkit-touch-callout:none; user-select:none` sur `.cell`, `.gardener`, `.sachet`, libellés.
+- Tests : étendre tests/js_v7b.mjs (pas de gestures.mjs) ; minuteurs injectables, stubs PointerEvent et setPointerCapture ; tests/mobile_css.mjs reste pour le statique CSS.
+SCHÉMA FIGÉ v13
+
 ## XIII. Build statique GitHub Pages via PHP-WASM (FIGÉ, voir XIII.7)
 ### XIII.1 Faisabilité (npm view du jour ; API de @php-wasm à confirmer par un spike dev)
 - Paquets Playground : `@php-wasm/web` 3.1.71 (runtime + `loadWebRuntime`) et `@php-wasm/web-8-3` 3.1.71 (binaire PHP 8.3, ~50 Mo non empaqueté dont variantes asyncify/JSPI ; ~un seul .wasm à servir, quelques Mo en gzip, GitHub Pages gzippe). Versions ÉPINGLÉES exactes + package-lock. Installés par `npm ci` dans `node_modules`, puis COPIÉS dans `dist/vendor/php-wasm/` (aucun CDN, CSP 'self').

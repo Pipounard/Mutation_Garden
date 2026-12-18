@@ -3,7 +3,8 @@ import { serverNow } from '../store.js';
 import { openMenu, closeMenu } from './menu.js';
 import { formatHMS } from './format.js';
 import { plantIcon } from './icons.js';
-import { panZoom } from './panzoom.js';
+import { panZoom, DRAG_PX } from './panzoom.js';
+import { attachLongPress } from './gestures.js';
 import { gardenerSprite } from './gardener.js';
 import { openGardenerConfig, refreshGardenerConfig } from './gardener-config.js';
 import { getLeftHarvest } from '../prefs.js';
@@ -23,6 +24,23 @@ let pz = null;
 // Jardinier : élément superposé à une case (n'occupe pas la parcelle)
 let gardenerEl = null, gardenerKey = null, zoneSticky = false, moving = false, moveBar = null;
 let lastGardenerDrop = 0;
+let gestureOpts = {}; // minuteurs injectables (tests) : { setTimer, clearTimer, now, delay }
+let lastSeedPointer = 'mouse';
+let abortDrag = null;
+
+export function setGestureOptions(o) {
+  gestureOpts = o || {};
+}
+
+// Désarme le sachet choisi (Échap, changement d'onglet, fermeture de dialogue, tap hors du jardin).
+export function disarmSeed() {
+  if (!selectedSeed) return;
+  selectedSeed = null;
+  seedsKey = null;
+  if (lastState) renderSeeds(lastState);
+}
+
+const isMenuKey = (e) => e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10');
 
 function gardenCells(g) {
   if (!lastState) return [];
@@ -65,8 +83,17 @@ export function initGarden(el, acts) {
   document.addEventListener('visibilitychange', resetDrag);
   window.addEventListener('blur', resetDrag);
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && moving) stopMove();
+    if (e.key === 'Escape') {
+      if (moving) stopMove();
+      disarmSeed();
+    }
   });
+  // Tap hors du jardin, fermeture d'un dialogue : on désarme.
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    if (t && t.closest && !t.closest('#garden') && !t.closest('#ctx-menu')) disarmSeed();
+  });
+  document.addEventListener('close', () => disarmSeed(), true);
   setInterval(tickBars, 250);
 }
 
@@ -90,15 +117,21 @@ function buildCell(g, i) {
     dragging = false;
     if (id) actions.plant(id, i, g);
   });
-  el.addEventListener('click', (e) => onLeftClick(e, g, i));
+  const lp = attachLongPress(el, (pt) => onCellMenu(pt, g, i), gestureOpts);
+  el.addEventListener('click', (e) => {
+    if (lp.onClick(e)) return; // le tap qui suit un appui long est supprimé
+    onLeftClick(e, g, i);
+  });
   el.addEventListener('contextmenu', (e) => {
+    if (lp.onContextMenu(e)) return; // doublon natif après un appui long
     e.preventDefault();
     onCellMenu(e, g, i);
   });
   el.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
+    if (e.key === 'Enter' || e.key === ' ' || isMenuKey(e)) {
       e.preventDefault();
       const r = el.getBoundingClientRect();
+      if (isMenuKey(e) && !gardenCells(g)[i]) return; // touche menu : jamais de semis implicite
       onCellMenu({ clientX: r.left + 10, clientY: r.bottom, stopPropagation() {} }, g, i);
     }
   });
@@ -214,8 +247,16 @@ function buildGardenerEl(gd) {
   };
   el.addEventListener('mouseenter', () => showZone(true));
   el.addEventListener('mouseleave', () => showZone(zoneSticky));
-  el.addEventListener('pointerdown', (e) => startGardenerDrag(e, el));
+  const lp = attachLongPress(el, (pt) => {
+    if (abortDrag) abortDrag();
+    menuAt(pt.clientX, pt.clientY);
+  }, { ...gestureOpts, manualDown: true });
+  el.addEventListener('pointerdown', (e) => {
+    lp.down(e);
+    startGardenerDrag(e, el, lp);
+  });
   el.addEventListener('click', (e) => {
+    if (lp.onClick(e)) return;
     if (Date.now() - lastGardenerDrop < 400) {
       e.stopPropagation();
       return;
@@ -230,12 +271,13 @@ function buildGardenerEl(gd) {
     showZone(zoneSticky);
   });
   el.addEventListener('contextmenu', (e) => {
+    if (lp.onContextMenu(e)) return;
     e.preventDefault();
     e.stopPropagation();
     menuAt(e.clientX, e.clientY);
   });
   el.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
+    if (e.key === 'Enter' || e.key === ' ' || isMenuKey(e)) {
       e.preventDefault();
       e.stopPropagation();
       const r = el.getBoundingClientRect();
@@ -247,9 +289,13 @@ function buildGardenerEl(gd) {
 
 // Glisser-déposer du Jardinier (pointeur : souris et tactile). Le plan ne se déplace pas pendant le glisser ;
 // un fantôme suit le pointeur, la case visée est surlignée, le serveur valide le déplacement au lâcher.
-function startGardenerDrag(e, el) {
+function startGardenerDrag(e, el, lp) {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   e.stopPropagation();
+  if (e.isPrimary === false) return; // pointeurs secondaires ignorés
+  if (abortDrag) abortDrag();
+  try { el.setPointerCapture(e.pointerId); } catch { /* ignoré */ }
+  const pid = e.pointerId;
   const sx = e.clientX;
   const sy = e.clientY;
   let ghost = null;
@@ -261,8 +307,11 @@ function startGardenerDrag(e, el) {
     if (over) over.classList.add('drop-target');
   };
   const move = (ev) => {
+    if (ev.pointerId !== undefined && ev.pointerId !== pid) return;
     if (!ghost) {
-      if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
+      if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < DRAG_PX) return;
+      if (lp && lp.fired) return; // l'appui long s'est armé le premier
+      if (lp) lp.cancel(); // le glisser s'arme : l'appui long est annulé
       closeMenu();
       if (moving) stopMove();
       zoneSticky = false;
@@ -281,9 +330,12 @@ function startGardenerDrag(e, el) {
     setOver(cell && stageEl.contains(cell) ? cell : null);
   };
   const end = (ev) => {
+    if (ev.pointerId !== undefined && ev.pointerId !== pid) return;
     document.removeEventListener('pointermove', move);
     document.removeEventListener('pointerup', end);
     document.removeEventListener('pointercancel', end);
+    try { el.releasePointerCapture(pid); } catch { /* ignoré */ }
+    if (abortDrag === abort) abortDrag = null;
     if (!ghost) return;
     ghost.remove();
     el.classList.remove('dragging-src');
@@ -293,6 +345,9 @@ function startGardenerDrag(e, el) {
     lastGardenerDrop = Date.now();
     if (ev.type === 'pointerup' && target) actions.moveGardener(Number(target.dataset.index), Number(target.dataset.garden));
   };
+  // Appui long déclenché : le glisser est abandonné sans déplacement.
+  const abort = () => end({ type: 'pointercancel', pointerId: pid });
+  abortDrag = abort;
   document.addEventListener('pointermove', move);
   document.addEventListener('pointerup', end);
   document.addEventListener('pointercancel', end);
@@ -340,20 +395,22 @@ function renderSeeds(s) {
     const item = h(
       'div',
       {
-        class: 'seed sachet' + (empty ? ' empty' : '') + (selectedSeed === id ? ' selected' : ''),
+        class: 'seed sachet' + (empty ? ' empty' : '') + (selectedSeed === id ? ' selected armed' : ''),
         draggable: empty ? null : 'true',
         role: 'button',
         tabindex: empty ? '-1' : '0',
         'aria-disabled': empty ? 'true' : 'false',
         'aria-pressed': selectedSeed === id ? 'true' : 'false',
-        'aria-label': T.seedItem(p.name, count),
+        'aria-label': T.seedItem(p.name, count) + (selectedSeed === id ? `, ${T.seedArmed}` : ''),
       },
       h('span', { class: 'sachet-icon', 'aria-hidden': 'true', text: plantIcon(s, id) }),
       h('span', { class: 'sachet-name', 'aria-hidden': 'true', text: p.name }),
       h('span', { class: 'sachet-count', 'aria-hidden': 'true', text: String(count) }),
     );
     if (!empty) {
+      item.addEventListener('pointerdown', (e) => { lastSeedPointer = e.pointerType || 'mouse'; });
       item.addEventListener('dragstart', (e) => {
+        if (lastSeedPointer !== 'mouse') { e.preventDefault(); return; } // tactile : pas de DnD HTML5, on arme par tap
         dragging = true;
         e.dataTransfer.setData('text/plain', id);
         e.dataTransfer.effectAllowed = 'copy';

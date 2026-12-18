@@ -11,7 +11,7 @@ function e(string $s): string
 function errorPage(string $title, string $msg): string
 {
     return '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>' . e($title)
-        . '</title><meta name="viewport" content="width=device-width, initial-scale=1">'
+        . '</title><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
         . '<link rel="stylesheet" href="css/base.css"></head><body><main class="error-page"><h1>' . e($title)
         . '</h1><p>' . e($msg) . '</p></main></body></html>';
 }
@@ -24,7 +24,7 @@ function shell(string $csrf): string
 <html lang="en" data-theme="meadow">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="csrf-token" content="{$c}">
 <title>Mutation Garden</title>
 <script src="js/boot-prefs.js"></script>

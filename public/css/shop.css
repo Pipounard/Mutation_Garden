@@ -117,3 +117,20 @@
 }
 .bp-buy { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
 .bp-cost { font-weight: 700; color: var(--gold); font-size: .85rem; }
+
+/* ---------- Mobile / tactile (schéma v13) ---------- */
+@media (pointer: coarse) {
+  .upgrade .btn, .seed-card .btn { min-height: 44px; }
+  .sell-row .slider { min-height: 44px; }
+  .maxed-toggle { min-height: 44px; }
+  .maxed-box { width: 1.6rem; height: 1.6rem; }
+}
+@media (max-width: 600px) {
+  .upgrade { grid-template-columns: minmax(0, 1fr); grid-template-areas: "label" "cost" "desc" "effect" "btn"; }
+  .upgrade .cost { justify-self: start; }
+  .upgrade .btn { width: 100%; min-width: 0; }
+  .sell-row { flex-direction: column; align-items: stretch; }
+  .sell-row .slider { flex: none; width: 100%; min-height: 44px; }
+  .seed-grid { grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); }
+  .bp-grid { grid-template-columns: repeat(var(--bp-cols, 3), minmax(0, 2.6rem)); }
+}

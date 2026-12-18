@@ -31,8 +31,14 @@ export function openMenu(x, y, items) {
   m.hidden = false;
   const w = m.offsetWidth;
   const hgt = m.offsetHeight;
-  m.style.setProperty('left', `${Math.max(0, Math.min(x, window.innerWidth - w - 4))}px`);
-  m.style.setProperty('top', `${Math.max(0, Math.min(y, window.innerHeight - hgt - 4))}px`);
+  // Clamp dans la zone visible (visualViewport si disponible : barre d'URL, clavier, zoom).
+  const vv = window.visualViewport;
+  const ox = vv ? vv.offsetLeft : 0;
+  const oy = vv ? vv.offsetTop : 0;
+  const vw = vv ? vv.width : window.innerWidth;
+  const vh = vv ? vv.height : window.innerHeight;
+  m.style.setProperty('left', `${Math.max(ox, Math.min(x, ox + vw - w - 4))}px`);
+  m.style.setProperty('top', `${Math.max(oy, Math.min(y, oy + vh - hgt - 4))}px`);
   const first = m.querySelector('button:not([disabled])');
   if (first) first.focus();
 }

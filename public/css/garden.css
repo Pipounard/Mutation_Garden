@@ -244,3 +244,56 @@ dialog.gardener-dialog h2 { margin-top: 0; }
 .gcfg-h.on { border-color: var(--auto-harvest); color: var(--fg); }
 .gcfg-r.on { border-color: var(--auto-replant); color: var(--fg); }
 .gcfg-cell:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+
+/* ---------- Mobile / tactile (schéma v13) ---------- */
+.cell, .gardener, .sachet, .sachet-name, .plant-name, .timer {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.sachet.armed { outline: 3px solid var(--gold); outline-offset: 3px; }
+@media (hover: none) {
+  .cell:hover { box-shadow: inset 3px 3px 0 var(--soil2); }
+  .cell:active { box-shadow: inset 3px 3px 0 var(--soil2), inset 0 0 0 2px var(--seam); }
+  .cell:focus-visible { box-shadow: inset 3px 3px 0 var(--soil2), inset 0 0 0 2px var(--seam); }
+  .sachet:hover:not(.empty) { transform: none; }
+  .sachet:active:not(.empty) { transform: translateY(-3px); }
+  .gardener:hover { transform: none; }
+  .garden-stage.moving .cell:hover { box-shadow: inset 3px 3px 0 var(--soil2); }
+  .ctx-item:hover:not(:disabled) { background: transparent; color: var(--fg); }
+  .ctx-item:active:not(:disabled), .ctx-item:focus-visible { background: var(--accent); color: var(--accent-fg); }
+}
+@media (pointer: coarse) {
+  .zoom-btn { width: 44px; height: 44px; }
+  .ctx-item { min-height: 44px; }
+  .move-bar .btn { min-height: 44px; }
+  .sachet { min-height: 44px; }
+}
+@media (max-width: 600px) {
+  .tray { padding: .5rem; }
+  .garden-viewport { min-height: 14rem; }
+  .ctx-menu {
+    left: 0 !important; right: 0 !important; top: auto !important;
+    bottom: 0; width: 100%; min-width: 0; padding: .4rem .4rem max(.4rem, env(safe-area-inset-bottom));
+    border-width: 2px 0 0; box-shadow: 0 -4px 0 var(--hard);
+  }
+  .ctx-item { min-height: 44px; font-size: 1rem; }
+  dialog.gardener-dialog, dialog#confirm-dialog {
+    width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0;
+    border-radius: 0; border-width: 0;
+    padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+    overflow-y: auto;
+  }
+  dialog.gardener-dialog[open] { display: flex; flex-direction: column; }
+  dialog.gardener-dialog .dlg-actions {
+    order: -1; position: sticky; top: 0; z-index: 2; margin: 0 0 .6rem; padding: .3rem 0;
+    background: var(--panel); justify-content: flex-end;
+  }
+  .gcfg-grid { grid-template-columns: repeat(var(--grid-size, 3), minmax(0, 4rem)); }
+  .gcfg-cell { min-height: 44px; }
+}
+@supports not (height: 100dvh) {
+  @media (max-width: 600px) {
+    dialog.gardener-dialog, dialog#confirm-dialog { height: 100vh; }
+  }
+}

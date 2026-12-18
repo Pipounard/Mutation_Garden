@@ -2,7 +2,7 @@
 // Un glissement ne déclenche jamais le clic d'une case ; un simple clic reste un clic.
 const MIN = 0.35;
 const MAX = 2.5;
-const DRAG_PX = 6;
+export const DRAG_PX = 6;
 const KEEP_PX = 80; // portion du jardin toujours visible
 
 export function panZoom(viewport, stage) {
@@ -109,7 +109,19 @@ export function panZoom(viewport, stage) {
   }, true);
 
   if (typeof ResizeObserver !== 'undefined') {
-    new ResizeObserver(() => (touched ? apply() : fit())).observe(viewport);
+    // Changement de proportions (fenêtre, rotation) : sans intervention on recadre ; sinon on garde le même point au centre.
+    let last = box();
+    new ResizeObserver(() => {
+      const r = box();
+      if (touched && last.width > 0 && last.height > 0) {
+        x += (r.width - last.width) / 2;
+        y += (r.height - last.height) / 2;
+        apply();
+      } else {
+        fit();
+      }
+      last = r;
+    }).observe(viewport);
   }
 
   const center = () => {

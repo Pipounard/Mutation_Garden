@@ -338,6 +338,53 @@ const attrs = (r) => { let o = ''; const w = (n) => { for (const [k, v] of Objec
   const mcss = read('public/css/market.css').replace(/\/\*[\s\S]*?\*\//g, '');
   ok(!/#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i.test(mcss), 'market.css : aucune couleur en dur'); ok(!/style=|innerHTML/.test(read('public/js/ui/market.js')), 'market.js : sans style inline ni innerHTML');
   const th = read('public/css/themes.css'); for (const v of ['c-rich', 'c-vip', 'c-golden', 'p0', 'p3']) ok(th.includes('--' + v + ':'), 'themes.css : --' + v);
+  // --- v13 : gestes tactiles (gestures.js, horloge et minuteurs factices)
+  {
+    const { attachLongPress, LONG_PRESS_MS, CTX_DEDUP_MS } = await imp('public/js/ui/gestures.js', '?v13');
+    const { DRAG_PX } = await imp('public/js/ui/panzoom.js', '?v13');
+    let clock = 0, seq = 0; const timers = new Map();
+    const setTimer = (fn, ms) => { timers.set(++seq, { fn, at: clock + ms }); return seq; };
+    const clearTimer = (t) => timers.delete(t);
+    const advance = (ms) => { clock += ms; for (const [k, t] of [...timers]) if (t.at <= clock) { timers.delete(k); t.fn(); } };
+    const mk = () => { const el = new FakeEl('div'); const calls = []; const lp = attachLongPress(el, (pt) => calls.push(pt), { setTimer, clearTimer, now: () => clock }); return { el, calls, lp }; };
+    const pd = (x = 5, y = 5, o = {}) => ({ pointerType: 'touch', pointerId: 1, isPrimary: true, clientX: x, clientY: y, ...o });
+    const evt = () => { const e = { p: false, s: false, preventDefault() { e.p = true; }, stopPropagation() { e.s = true; } }; return e; };
+    ok(LONG_PRESS_MS === 500 && CTX_DEDUP_MS === 700, 'gestes : 500 ms / dedup 700 ms');
+    // appui long touch : ouvre le menu a la position, puis le tap suivant est supprime
+    let t = mk(); t.el.dispatch('pointerdown', pd(10, 20)); advance(499); eq(0, t.calls.length, 'appui long : pas avant 500 ms'); advance(1);
+    eq(1, t.calls.length, 'appui long : menu a 500 ms'); eq([10, 20], [t.calls[0].clientX, t.calls[0].clientY], 'appui long : position');
+    t.el.dispatch('pointerup', pd()); let ce = evt(); ok(t.lp.onClick(ce) === true && ce.p && ce.s, 'appui long : tap suivant supprime'); ok(t.lp.onClick(evt()) === false, 'appui long : un seul tap supprime');
+    // stylet = touch
+    t = mk(); t.el.dispatch('pointerdown', pd(1, 1, { pointerType: 'pen' })); advance(500); eq(1, t.calls.length, 'appui long : stylet');
+    // mouvement > DRAG_PX annule ; <= DRAG_PX non
+    t = mk(); t.el.dispatch('pointerdown', pd(0, 0)); t.el.dispatch('pointermove', pd(DRAG_PX + 2, 0)); advance(600); eq(0, t.calls.length, 'appui long : annule par mouvement > DRAG_PX');
+    t = mk(); t.el.dispatch('pointerdown', pd(0, 0)); t.el.dispatch('pointermove', pd(DRAG_PX - 1, 0)); advance(600); eq(1, t.calls.length, 'appui long : tremblement < DRAG_PX tolere');
+    // pointerup / pointercancel / 2e doigt
+    t = mk(); t.el.dispatch('pointerdown', pd()); t.el.dispatch('pointerup', pd()); advance(600); eq(0, t.calls.length, 'appui long : annule par pointerup'); ok(t.lp.onClick(evt()) === false, 'tap normal non supprime');
+    t = mk(); t.el.dispatch('pointerdown', pd()); t.el.dispatch('pointercancel', pd()); advance(600); eq(0, t.calls.length, 'appui long : annule par pointercancel');
+    t = mk(); t.el.dispatch('pointerdown', pd()); t.el.dispatch('pointerdown', pd(9, 9, { pointerId: 2, isPrimary: false })); advance(600); eq(0, t.calls.length, 'appui long : annule par 2e doigt');
+    // souris : rien
+    t = mk(); t.el.dispatch('pointerdown', pd(5, 5, { pointerType: 'mouse' })); advance(900); eq(0, t.calls.length, 'souris : aucun appui long'); ok(t.lp.onClick(evt()) === false, 'souris : clic jamais supprime');
+    // contextmenu natif apres appui long : ignore 700 ms, puis repasse
+    t = mk(); t.el.dispatch('pointerdown', pd()); advance(500); ce = evt(); ok(t.lp.onContextMenu(ce) === true && ce.p, 'contextmenu natif ignore apres appui long');
+    advance(701); ok(t.lp.onContextMenu(evt()) === false, 'contextmenu natif repasse apres 700 ms');
+    // contextmenu natif avant le minuteur : l'appui long ne double pas le menu
+    t = mk(); t.el.dispatch('pointerdown', pd()); advance(300); ok(t.lp.onContextMenu(evt()) === false, 'contextmenu natif d abord : laisse passer'); advance(200); eq(0, t.calls.length, 'pas de doublon si contextmenu natif deja traite');
+    // clic souris droit sans appui long : jamais absorbe
+    t = mk(); ok(t.lp.onContextMenu(evt()) === false, 'contextmenu souris non absorbe');
+    // jardinier : manualDown + cancel (exclusion mutuelle drag / appui long)
+    { const el = new FakeEl('div'); const calls = []; const lp = attachLongPress(el, (p) => calls.push(p), { setTimer, clearTimer, now: () => clock, manualDown: true });
+      el.dispatch('pointerdown', pd()); advance(600); eq(0, calls.length, 'manualDown : pas d ecouteur auto');
+      lp.down(pd()); lp.cancel(); advance(600); eq(0, calls.length, 'drag arme : appui long annule'); lp.down(pd()); advance(500); ok(lp.fired, 'appui long arme : fired vrai (bloque le drag)'); }
+    // garden.js : sources (armement, desarmement, clavier, drag)
+    const g = read('public/js/ui/garden.js');
+    ok(/e\.key === 'ContextMenu'/.test(g) && /shiftKey && e\.key === 'F10'/.test(g), 'garden : touche Menu et Maj+F10');
+    ok(/'aria-pressed': selectedSeed === id/.test(g) && /armed/.test(g), 'garden : sachet aria-pressed + .armed');
+    ok(/key === 'Escape'[\s\S]{0,80}disarmSeed\(\)/.test(g), 'garden : Echap desarme'); ok(/closest\('#garden'\)[\s\S]{0,80}disarmSeed/.test(g), 'garden : tap hors jardin desarme');
+    ok(/lastSeedPointer !== 'mouse'[\s\S]{0,40}preventDefault/.test(g), 'garden : pas de DnD HTML5 au toucher, DnD souris conserve'); ok(/key === 'Enter' \|\| e\.key === ' '/.test(g), 'garden : sachet armable au clavier');
+    ok(/lp\.fired\) return/.test(g) && /lp\.cancel\(\)/.test(g), 'garden : exclusion drag / appui long');
+    ok(/pointerType === 'mouse' && e\.button !== 0/.test(g), 'garden : drag jardinier souris bouton gauche seul');
+  }
 }
 console.log(`JSv7b: ${pass} ok, ${fail} echec(s)`);
 process.exit(fail ? 1 : 0);

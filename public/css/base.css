@@ -36,3 +36,15 @@ h2 { font-size: .95rem; margin: 0 0 .6rem; text-transform: uppercase; letter-spa
 .error-page { max-width: 32rem; margin: 3rem auto; padding: 0 1rem; }
 :focus-visible { outline: 2px dashed var(--gold); outline-offset: 3px; }
 [hidden] { display: none !important; }
+
+/* Mobile : hauteur dynamique (barre d'URL), sans effet sur le bureau (body y est déjà à 100%). */
+@supports (min-height: 100dvh) {
+  body { min-height: 100dvh; }
+}
+@media (hover: none) {
+  .btn:hover:not(:disabled) { background: var(--panel2); }
+  .btn.ready:hover:not(:disabled) { background: var(--accent); filter: none; }
+}
+@media (pointer: coarse) {
+  .btn { min-height: 44px; }
+}

@@ -61,3 +61,13 @@ dialog#confirm-dialog input {
 .color-chip { width: 1.9rem; height: 1.9rem; padding: 0; border: 3px solid var(--hard); cursor: pointer; box-shadow: 2px 2px 0 var(--hard); }
 .color-chip[aria-pressed="true"] { outline: 3px solid var(--fg); outline-offset: 2px; }
 .color-chip:focus-visible { outline: 3px dashed var(--fg); outline-offset: 2px; }
+
+/* ---------- Mobile / tactile (schéma v13) ---------- */
+@media (pointer: coarse) {
+  .choice.ink, .lang-btn, .toggle-btn { min-height: 44px; }
+  .color-chip { width: 44px; height: 44px; }
+}
+@media (max-width: 600px) {
+  .opt-actions .btn { flex: 1 1 8rem; }
+  .dlg-actions .btn { flex: 1; }
+}
