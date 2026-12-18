@@ -1,0 +1,38 @@
+/* Base : table de travail, typo machine à écrire, boutons physiques à ombre dure. */
+* { box-sizing: border-box; }
+html { font-size: 15px; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: 'IBM Plex Mono', 'Space Mono', 'Courier Prime', ui-monospace, 'Cascadia Mono', Consolas, 'Courier New', monospace;
+  font-variant-numeric: tabular-nums;
+  background-color: var(--bg);
+  background-image: var(--bg-image);
+  background-size: 4px 4px, 7px 7px, auto;
+  background-position: 0 0, 2px 3px, 0 0;
+  background-attachment: fixed;
+  color: var(--fg);
+  line-height: 1.4;
+}
+h2 { font-size: .95rem; margin: 0 0 .6rem; text-transform: uppercase; letter-spacing: .12em; }
+.muted { color: var(--muted); font-size: .85rem; }
+.btn {
+  font: inherit;
+  font-weight: 700;
+  padding: .4rem .8rem;
+  border: 2px solid var(--hard);
+  border-radius: 2px;
+  background: var(--panel2);
+  color: var(--fg);
+  box-shadow: 3px 3px 0 var(--hard);
+  cursor: pointer;
+  transition: transform .05s, box-shadow .05s;
+}
+.btn:hover:not(:disabled) { background: var(--seam); }
+.btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--hard); }
+.btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: 1px 1px 0 var(--hard); }
+.btn.ready { background: var(--accent); color: var(--accent-fg); }
+.btn.ready:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08); }
+.error-page { max-width: 32rem; margin: 3rem auto; padding: 0 1rem; }
+:focus-visible { outline: 2px dashed var(--gold); outline-offset: 3px; }
+[hidden] { display: none !important; }

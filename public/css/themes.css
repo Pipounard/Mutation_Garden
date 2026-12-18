@@ -1,0 +1,82 @@
+/* Thèmes "Établi de botaniste" : seules couleurs du projet. :root = Meadow (défaut). Aucun url(). */
+:root {
+  color-scheme: dark;
+  --bg: #141c15; --bg2: #1a251b; --bg3: #0f1510;
+  --fg: #ede3cf; --muted: #b3a78e; --panel: #24211b; --border: #7e715a;
+  --accent: #6ab864; --accent-fg: #0b0f0c; --warn: #e8857a; --warn-fg: #1a0a06;
+  --shadow: rgba(0, 0, 0, .6);
+  --panel2: #2c2820; --seam: #4d4538; --hard: #0b0f0c;
+  --gold: #e0af4b; --gold-fg: #1a1206; --brick: #b84a4a;
+  --wood: #6b4a2b; --wood-hi: #8a6238; --wood-lo: #3e2a17;
+  --soil: #2a1e14; --soil2: #34261a; --soil-dot: rgba(0, 0, 0, .35);
+  --kraft: #b08a5a; --kraft-dk: #8c6a40; --kraft-fg: #1e150b;
+  --grid-line: rgba(224, 175, 75, .10); --grid-line2: rgba(224, 175, 75, .22);
+  --tape: rgba(232, 218, 176, .38); --gold-glow: rgba(224, 175, 75, .85);
+  --grain-a: rgba(255, 255, 255, .03); --grain-b: rgba(0, 0, 0, .32);
+  --skin: #e7b58c; --boots: #3b2a1d; --zone: rgba(106, 184, 100, .16);
+  --auto-harvest: #6ab864; --auto-replant: #5fa8e8;
+  --c-rich: #b07ce0; --c-vip: #5fa8e8; --c-golden: #e0af4b; --c-hair: #3b2a1d; --c-halo: rgba(224, 175, 75, .22);
+  --p0: #e7b58c; --p1: #c68a5e; --p2: #8d5a3b; --p3: #f1cfae;
+  --bg-image: radial-gradient(var(--grain-a) 1px, transparent 1.5px), radial-gradient(var(--grain-b) 1px, transparent 1.5px), linear-gradient(160deg, var(--bg2), var(--bg) 55%, var(--bg3));
+}
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --bg: #10141c; --bg2: #161c28; --bg3: #0b0e14;
+  --fg: #e3e7f0; --muted: #a6aec2; --panel: #1f2230; --border: #737c96;
+  --accent: #7fb4e8; --accent-fg: #0b0f14; --warn: #ec8d82; --warn-fg: #1a0a06;
+  --shadow: rgba(0, 0, 0, .65);
+  --panel2: #272b3b; --seam: #3c4256; --hard: #07090d;
+  --wood: #4a4f63; --wood-hi: #5f6680; --wood-lo: #2b2e3b;
+  --soil: #1a1c26; --soil2: #222533;
+  --bg-image: radial-gradient(var(--grain-a) 1px, transparent 1.5px), radial-gradient(var(--grain-b) 1px, transparent 1.5px), radial-gradient(ellipse at 20% 0%, var(--bg2), var(--bg) 60%, var(--bg3));
+}
+:root[data-theme="autumn"] {
+  color-scheme: dark;
+  --bg: #1e1510; --bg2: #271b14; --bg3: #160f0b;
+  --fg: #f2e4d0; --muted: #c4ad90; --panel: #2b2119; --border: #8c7558;
+  --accent: #e0904b; --accent-fg: #1a0d03; --warn: #ef8f80; --warn-fg: #1a0a06;
+  --shadow: rgba(0, 0, 0, .6);
+  --panel2: #33281e; --seam: #554434; --hard: #0d0806;
+  --bg-image: radial-gradient(var(--grain-a) 1px, transparent 1.5px), radial-gradient(var(--grain-b) 1px, transparent 1.5px), linear-gradient(160deg, var(--bg2), var(--bg) 55%, var(--bg3));
+}
+:root[data-theme="ocean"] {
+  color-scheme: dark;
+  --bg: #0e1a1f; --bg2: #132329; --bg3: #0a1317;
+  --fg: #e0eef2; --muted: #9fbcc6; --panel: #1d2629; --border: #6a8890;
+  --accent: #5fc0d8; --accent-fg: #04141c; --warn: #ee8e81; --warn-fg: #1a0a06;
+  --shadow: rgba(0, 0, 0, .6);
+  --panel2: #253034; --seam: #3a4a50; --hard: #050b0d;
+  --wood: #4f4a3e; --wood-hi: #6a6352; --wood-lo: #2e2b24;
+  --bg-image: radial-gradient(var(--grain-a) 1px, transparent 1.5px), radial-gradient(var(--grain-b) 1px, transparent 1.5px), linear-gradient(170deg, var(--bg2), var(--bg) 55%, var(--bg3));
+}
+/* Pastilles d'encre : couleurs en dur par thème (l'aperçu montre un thème non actif). */
+.swatch[data-swatch="meadow"] { background: linear-gradient(135deg, #141c15 50%, #6ab864 50%); }
+.swatch[data-swatch="night"] { background: linear-gradient(135deg, #10141c 50%, #7fb4e8 50%); }
+.swatch[data-swatch="autumn"] { background: linear-gradient(135deg, #1e1510 50%, #e0904b 50%); }
+.swatch[data-swatch="ocean"] { background: linear-gradient(135deg, #0e1a1f 50%, #5fc0d8 50%); }
+
+/* Couleurs des cases gérées par le jardinier (choix dans Options) */
+:root[data-hc="green"] { --auto-harvest: #6ab864; }
+:root[data-hc="blue"] { --auto-harvest: #5fa8e8; }
+:root[data-hc="gold"] { --auto-harvest: #e0af4b; }
+:root[data-hc="purple"] { --auto-harvest: #b07ce0; }
+:root[data-hc="orange"] { --auto-harvest: #e08a4b; }
+:root[data-hc="pink"] { --auto-harvest: #e07aa8; }
+:root[data-hc="teal"] { --auto-harvest: #4fc4b0; }
+:root[data-hc="red"] { --auto-harvest: #e8857a; }
+:root[data-rc="green"] { --auto-replant: #6ab864; }
+:root[data-rc="blue"] { --auto-replant: #5fa8e8; }
+:root[data-rc="gold"] { --auto-replant: #e0af4b; }
+:root[data-rc="purple"] { --auto-replant: #b07ce0; }
+:root[data-rc="orange"] { --auto-replant: #e08a4b; }
+:root[data-rc="pink"] { --auto-replant: #e07aa8; }
+:root[data-rc="teal"] { --auto-replant: #4fc4b0; }
+:root[data-rc="red"] { --auto-replant: #e8857a; }
+.color-chip[data-color="green"] { background: #6ab864; }
+.color-chip[data-color="blue"] { background: #5fa8e8; }
+.color-chip[data-color="gold"] { background: #e0af4b; }
+.color-chip[data-color="purple"] { background: #b07ce0; }
+.color-chip[data-color="orange"] { background: #e08a4b; }
+.color-chip[data-color="pink"] { background: #e07aa8; }
+.color-chip[data-color="teal"] { background: #4fc4b0; }
+.color-chip[data-color="red"] { background: #e8857a; }

@@ -1,0 +1,119 @@
+/* Carnet : améliorations façon tableau de bord d'atelier, plans sur papier millimétré. */
+.viewbar { display: flex; justify-content: flex-end; margin: -.4rem 0 .4rem; }
+.maxed-toggle { display: inline-flex; align-items: center; gap: .4rem; font-size: .75rem; color: var(--muted); cursor: pointer; user-select: none; }
+.maxed-box {
+  appearance: none; width: 1rem; height: 1rem; margin: 0;
+  border: 2px solid var(--border); background: var(--bg); cursor: pointer;
+  display: inline-grid; place-content: center;
+}
+.maxed-box:checked::after { content: '✕'; font-size: .7rem; font-weight: 700; color: var(--gold); line-height: 1; }
+
+.section { margin-bottom: .9rem; }
+.section > summary {
+  cursor: pointer; list-style: none;
+  font-weight: 700; font-size: .82rem; letter-spacing: .14em; text-transform: uppercase;
+  padding: .25rem 0; margin-bottom: .4rem;
+  border-bottom: 2px dashed var(--seam);
+}
+.section > summary::-webkit-details-marker { display: none; }
+.section > summary::before { content: '▸ '; color: var(--gold); }
+.section[open] > summary::before { content: '▾ '; }
+.section-body { margin-top: .3rem; }
+.section .section > summary { font-size: .75rem; color: var(--muted); border-bottom-style: dotted; }
+
+.row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem;
+  padding: .5rem .6rem; margin-bottom: .45rem;
+  background: var(--panel2); border: 2px solid var(--seam);
+}
+.row .label { flex: 1 1 10rem; font-weight: 700; }
+.row .cost { font-weight: 700; color: var(--gold); }
+
+/* Ligne d'amélioration : infos à gauche, coût + gros bouton à droite */
+.upgrade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "label cost" "desc btn" "effect btn";
+  align-items: center;
+  column-gap: .8rem; row-gap: .1rem;
+}
+.upgrade .label { grid-area: label; font-size: .86rem; }
+.upgrade .muted { grid-area: desc; font-size: .74rem; }
+.upgrade .effect { grid-area: effect; font-size: .78rem; color: var(--accent); }
+.upgrade .cost { grid-area: cost; justify-self: end; font-size: .78rem; }
+.upgrade .btn { grid-area: btn; align-self: stretch; min-width: 7.5rem; min-height: 2.6rem; text-transform: uppercase; letter-spacing: .08em; }
+.upgrade .btn.ready { box-shadow: 3px 3px 0 var(--hard), 0 0 0 2px var(--accent); }
+.upgrade.is-maxed { opacity: .6; border-style: dashed; }
+.upgrade.is-maxed .cost { color: var(--muted); }
+.upgrades-hint { font-style: italic; }
+
+.sell-row .slider { flex: 2 1 8rem; min-width: 6rem; accent-color: var(--gold); }
+.sell-row .qty { min-width: 3ch; text-align: right; font-weight: 700; }
+.sell-row .gain { min-width: 6ch; color: var(--gold); }
+
+.seed-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: .6rem; }
+.seed-card {
+  min-width: 0; display: flex; flex-direction: column; gap: .25rem;
+  padding: .6rem; overflow-wrap: anywhere;
+  background: var(--kraft); color: var(--kraft-fg);
+  border: 2px solid var(--hard); box-shadow: 3px 3px 0 var(--hard);
+}
+.seed-card .seed-name { font-weight: 700; }
+.seed-card .seed-price { font-weight: 700; }
+.seed-card .seed-stock { font-size: .8rem; }
+.seed-card .btn { margin-top: auto; min-height: 2.4rem; }
+
+/* Plans */
+.bp-card {
+  position: relative;
+  margin-bottom: 1rem; padding: .7rem .8rem .8rem;
+  background: var(--panel2); border: 2px solid var(--border);
+  box-shadow: 3px 3px 0 var(--hard);
+}
+.bp-card .bp-title { font-weight: 700; font-size: .95rem; letter-spacing: .06em; margin-bottom: .3rem; }
+.bp-card .bp-meta { color: var(--muted); font-size: .78rem; margin: .1rem 0 .4rem; }
+.bp-sheet { display: flex; flex-wrap: wrap; gap: .9rem; align-items: flex-start; }
+.bp-grid {
+  display: grid; gap: 0;
+  grid-template-columns: repeat(var(--bp-cols, 3), 2.6rem);
+  padding: .5rem;
+  background:
+    repeating-linear-gradient(0deg, var(--grid-line) 0 1px, transparent 1px 8px),
+    repeating-linear-gradient(90deg, var(--grid-line) 0 1px, transparent 1px 8px),
+    var(--bg);
+  border: 2px solid var(--seam);
+}
+.bp-cell {
+  aspect-ratio: 1;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.3rem; line-height: 1;
+  border: 1px solid var(--grid-line2);
+}
+.bp-cell.used { background: var(--panel); color: var(--accent); border: 2px solid var(--border); }
+.bp-cell.used.mix { font-size: .85rem; letter-spacing: -.05em; }
+.bp-cell.target { color: var(--gold); border: 2px dashed var(--gold); font-weight: 700; }
+.bp-legend { list-style: none; margin: 0; padding: 0; font-size: .78rem; display: flex; flex-direction: column; gap: .25rem; }
+.bp-legend li { display: flex; align-items: center; gap: .45rem; }
+.bp-key { display: inline-flex; width: 1.4rem; height: 1.4rem; align-items: center; justify-content: center; border: 2px solid var(--border); color: var(--accent); }
+.bp-key.target { border-style: dashed; border-color: var(--gold); color: var(--gold); }
+.bp-facts { display: flex; flex-wrap: wrap; gap: .3rem .9rem; margin-top: .55rem; font-size: .75rem; color: var(--muted); }
+.bp-facts .bp-chance { color: var(--gold); font-weight: 700; }
+
+/* Plan verrouillé : fiche censurée + tampon */
+.bp-card.locked { border-style: dashed; overflow: hidden; }
+.bp-card.locked .bp-title { color: var(--muted); letter-spacing: .3em; }
+.bp-redact { display: flex; flex-direction: column; gap: .35rem; margin: .4rem 0 .7rem; }
+.bp-redact span { display: block; height: .7rem; background: var(--hard); }
+.bp-redact span:nth-child(1) { width: 80%; }
+.bp-redact span:nth-child(2) { width: 55%; }
+.bp-redact span:nth-child(3) { width: 68%; }
+.bp-stamp {
+  position: absolute; top: .9rem; right: .8rem;
+  padding: .15rem .55rem;
+  font-weight: 700; font-size: .95rem; letter-spacing: .18em;
+  color: var(--warn); border: 3px double var(--warn);
+  transform: rotate(-12deg);
+  opacity: .9;
+}
+.bp-buy { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.bp-cost { font-weight: 700; color: var(--gold); font-size: .85rem; }

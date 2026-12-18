@@ -1,0 +1,101 @@
+/* Établi en split-screen : potager + comptoir à gauche (55 %), carnet de terrain à droite (45 %). */
+.bench {
+  display: grid;
+  grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+  gap: 1.6rem;
+  align-items: start;
+  max-width: 88rem;
+  margin: 0 auto;
+  padding: 1.4rem 1.4rem 2.4rem;
+}
+.bench-left { display: flex; flex-direction: column; gap: 1.2rem; min-width: 0; }
+@media (max-width: 900px) {
+  .bench { grid-template-columns: minmax(0, 1fr); padding: .8rem .8rem 2rem; gap: 1.8rem; }
+}
+
+/* Comptoir : ticket de caisse avec bord inférieur perforé */
+.register {
+  position: relative;
+  padding: .6rem 1rem .9rem;
+  background: var(--panel);
+  border: 2px solid var(--border);
+  box-shadow: 4px 4px 0 var(--hard);
+}
+.register::after {
+  content: '';
+  position: absolute; left: 0; right: 0; bottom: -2px; height: 8px;
+  background: radial-gradient(circle at 50% 100%, var(--bg) 3px, transparent 3.5px) 0 0 / 12px 8px repeat-x;
+}
+.register-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1.2rem; }
+.register-brand { font-size: .75rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); flex-basis: 100%; }
+.register-stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1rem; }
+.register-stats .money { font-size: 2.3rem; font-weight: 700; line-height: 1; color: var(--gold); letter-spacing: .02em; margin-right: .6rem; }
+.register-stats .count { font-size: .8rem; color: var(--muted); padding: .1rem .4rem; border: 1px dashed var(--seam); }
+.register-empty { margin: 0; }
+
+/* Carnet de terrain : papier sombre, scotch aux coins, intercalaires en carton */
+.notebook { position: relative; min-width: 0; padding-top: 2.1rem; }
+.notebook-page {
+  position: relative;
+  min-height: 30rem;
+  padding: 1.2rem 1.1rem 1.4rem;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 1.7rem, var(--grid-line) 1.7rem calc(1.7rem + 1px)),
+    var(--panel);
+  border: 2px solid var(--border);
+  box-shadow: 4px 4px 0 var(--hard);
+}
+.notebook::before, .notebook::after {
+  content: '';
+  position: absolute; width: 4.6rem; height: 1.3rem;
+  background: var(--tape);
+  border-left: 1px dashed var(--grid-line2); border-right: 1px dashed var(--grid-line2);
+  pointer-events: none;
+}
+.notebook::before { left: -1.2rem; bottom: .9rem; transform: rotate(-38deg); z-index: 2; }
+.notebook::after { right: -1.1rem; bottom: 1rem; transform: rotate(34deg); z-index: 2; }
+.tabs { position: absolute; top: 0; left: 1rem; right: 1rem; display: flex; gap: .35rem; }
+.tabs button {
+  font: inherit; font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  padding: .45rem .9rem .55rem;
+  border: 2px solid var(--border); border-bottom: 0; border-radius: 6px 6px 0 0;
+  background: var(--kraft-dk); color: var(--kraft-fg);
+  cursor: pointer;
+  transform: translateY(.35rem);
+  transition: transform .08s;
+}
+.tabs button:hover { transform: translateY(.15rem); }
+.tabs button[aria-selected="true"] { background: var(--kraft); transform: translateY(2px); box-shadow: 3px 0 0 var(--hard); }
+
+.banner { background: var(--warn); color: var(--warn-fg); padding: .6rem 1rem; text-align: center; font-weight: 700; border-bottom: 2px solid var(--hard); }
+.toast {
+  position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%) rotate(-1deg);
+  background: var(--fg); color: var(--bg); padding: .5rem 1rem; font-weight: 700;
+  border: 2px solid var(--hard); box-shadow: 4px 4px 0 var(--hard);
+  opacity: 0; pointer-events: none; transition: opacity .15s;
+}
+.toast.show { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Tout tient dans l'écran : seuls le carnet et la boîte à graines défilent en interne. */
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; overflow: hidden; }
+.bench { flex: 1; min-height: 0; width: 100%; grid-template-rows: minmax(0, 1fr); align-items: stretch; padding-bottom: 1.4rem; }
+.bench-left { min-height: 0; }
+.register, .seedbox { flex: none; }
+#garden { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1.2rem; }
+.notebook { display: flex; flex-direction: column; min-height: 0; }
+.notebook-page { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--border) var(--panel); }
+@media (max-width: 900px) {
+  body { overflow: auto; display: block; }
+  .bench { grid-template-rows: none; }
+  .tray { height: 62vh; }
+  .notebook-page { height: 72vh; flex: none; }
+}
+.tabs button:disabled { opacity: .55; cursor: not-allowed; transform: translateY(.35rem); }
+@media (max-width: 600px) {
+  .tabs { left: .3rem; right: .3rem; gap: .2rem; }
+  .tabs button { padding: .45rem .4rem .55rem; font-size: .66rem; letter-spacing: .03em; min-width: 0; }
+}

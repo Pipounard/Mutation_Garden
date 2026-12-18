@@ -1,0 +1,156 @@
+import { act, fetchState, isBusy, onFatal } from './api.js';
+import { getState, setState, subscribe } from './store.js';
+import { renderHeader } from './ui/header.js';
+import { initGarden, renderGarden, resetDragging } from './ui/garden.js';
+import { initMenu } from './ui/menu.js';
+import { renderShop } from './ui/shop.js';
+import { renderBlueprints } from './ui/blueprints.js';
+import { renderMarket } from './ui/market.js';
+import { T, getLang, applyStatic } from './ui/i18n.js';
+import { loadPrefs, applyTheme, applyLang, loadAutoColors, applyAutoColors } from './prefs.js';
+import { initOptions } from './ui/options.js';
+
+const $ = (id) => document.getElementById(id);
+let toastTimer = null;
+let shopKey = null;
+let bpKeyLast = null;
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+onFatal((msg) => {
+  const b = $('banner');
+  b.textContent = msg;
+  b.hidden = false;
+});
+
+async function run(promise) {
+  const r = await promise;
+  if (r.state) {
+    resetDragging();
+    setState(r.state);
+  }
+  if (!r.ok && r.message) toast(r.message);
+  if (r.save_failed) toast(T.save_failed);
+  if (r.ok && r.seed_gained === true) toast(T.seedGained);
+  else if (r.ok && r.seed_gained === false) toast(T.noSeed);
+  return r;
+}
+
+const actions = {
+  plant: (seed, cell, garden = 0) => run(act('plant', garden > 0 ? { seed, cell, garden } : { seed, cell })),
+  harvest: (cell, garden = 0) => run(act('harvest', garden > 0 ? { cell, garden } : { cell })),
+  remove: (cell, garden = 0) => run(act('remove', garden > 0 ? { cell, garden } : { cell })),
+  buyBlueprint: async (recipe) => {
+    const r = await run(act('buy_blueprint', { recipe }));
+    if (r.ok) {
+      const bp = getState()?.blueprints?.find((b) => b.recipe === recipe);
+      toast(T.bpBought(bp?.result_name ?? '???'));
+    }
+    return r;
+  },
+  openMarket: async () => {
+    const r = await run(act('open_market'));
+    if (r.ok) toast(T.marketOpened);
+    return r;
+  },
+  deliver: async () => {
+    const r = await run(act('deliver'));
+    if (r.ok && typeof r.reward === 'number') toast(r.perfect === true ? T.marketDeliveredPerfect(r.reward) : T.marketDelivered(r.reward));
+    return r;
+  },
+  buyMarketUpgrade: (upgrade) => run(act('buy_market_upgrade', { upgrade })),
+  buyMastery: (upgrade) => run(act('buy_mastery', { upgrade })),
+  sell: (plant, qty) => run(act('sell', { plant, qty })),
+  buyUpgrade: (upgrade) => run(act('buy_upgrade', { upgrade })),
+  moveGardener: (cell, garden = 0) => run(act('gardener_move', garden > 0 ? { cell, garden } : { cell })),
+  configCell: (cell, garden, harvest, replant) => run(act('cell_config', garden > 0 ? { cell, garden, harvest, replant } : { cell, harvest, replant })),
+  buySeed: async (plant) => {
+    const r = await run(act('buy_seed', { plant }));
+    if (r.ok) {
+      const s = getState();
+      toast(T.seedBought(s?.plants_catalog?.[plant]?.name ?? plant));
+    }
+    return r;
+  },
+  refresh: () => run(fetchState()),
+  exportSave: () => run(act('export')),
+  importSave: (data) => run(act('import', { data })),
+  reset: () => run(act('reset', { confirm: true })),
+};
+
+function syncMarketTab(s) {
+  const tab = $('tab-market');
+  if (!tab) return;
+  const locked = (s.market?.status ?? 'locked') === 'locked';
+  tab.disabled = locked;
+  tab.setAttribute('aria-disabled', String(locked));
+  if (locked && tab.getAttribute('aria-selected') === 'true') $('tab-shop').click();
+}
+
+function initTabs() {
+  const tabs = document.querySelectorAll('[role="tab"]');
+  for (const tab of tabs) {
+    tab.addEventListener('click', () => {
+      for (const t of tabs) {
+        const on = t === tab;
+        t.setAttribute('aria-selected', String(on));
+        $(t.getAttribute('aria-controls')).hidden = !on;
+      }
+    });
+  }
+}
+
+const prefs = loadPrefs();
+applyTheme(prefs.theme);
+applyLang(prefs.lang);
+applyAutoColors(loadAutoColors());
+applyStatic();
+
+initTabs();
+initMenu();
+initGarden($('garden'), actions);
+
+function renderAll(s) {
+  renderHeader($('header-stats'), s);
+  renderGarden(s);
+  const key = JSON.stringify([getLang(), s.money, s.seeds, s.plants, s.upgrades, s.plants_catalog, s.locked_upgrades, s.max_count]);
+  if (key !== shopKey) {
+    shopKey = key;
+    renderShop($('shop'), s, actions);
+  }
+  renderMarket($('market'), s, actions);
+  syncMarketTab(s);
+  const bpKey = JSON.stringify([getLang(), s.money, s.plants, s.blueprints, s.plants_catalog, s.grid_size, s.market?.tokens ?? null]);
+  if (bpKey !== bpKeyLast) {
+    bpKeyLast = bpKey;
+    renderBlueprints($('blueprints'), s, actions);
+  }
+}
+
+subscribe(renderAll);
+
+const options = initOptions($('options'), {
+  exportSave: actions.exportSave,
+  importSave: actions.importSave,
+  reset: actions.reset,
+  toast,
+  changeLang: (l) => {
+    applyLang(l);
+    applyStatic();
+    options.sync();
+    const s = getState();
+    if (s) renderAll(s);
+    actions.refresh();
+  },
+});
+
+actions.refresh();
+setInterval(() => {
+  if (!isBusy() && getState()) actions.refresh();
+}, 5000);

@@ -1,0 +1,63 @@
+/* Options : boutons francs, pastilles d'encre, zone d'alerte rouge brique. */
+.opt-section { margin-bottom: 1.5rem; padding-bottom: 1.1rem; border-bottom: 2px dashed var(--seam); }
+.opt-section h2 { margin-bottom: .4rem; }
+.opt-section > .muted { margin: 0 0 .6rem; }
+.ink-row, .lang-row { display: flex; flex-wrap: wrap; gap: .6rem; }
+.choice.ink {
+  font: inherit; font-size: .8rem; font-weight: 700;
+  display: inline-flex; flex-direction: column; align-items: center; gap: .35rem;
+  padding: .5rem .6rem .4rem; min-width: 5.4rem;
+  background: var(--panel2); color: var(--fg);
+  border: 2px solid var(--seam); box-shadow: 3px 3px 0 var(--hard);
+  cursor: pointer;
+}
+.choice.ink:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--hard); }
+.choice.ink[aria-pressed="true"] { border-color: var(--gold); box-shadow: 3px 3px 0 var(--hard), inset 0 0 0 2px var(--gold); }
+.swatch { display: inline-block; width: 2rem; height: 2rem; border-radius: 50% 46% 52% 44%; border: 2px solid var(--hard); }
+.lang-btn { min-width: 4.2rem; font-size: 1rem; letter-spacing: .14em; }
+.lang-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
+.opt-section label { display: block; margin-top: .6rem; font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+.opt-section textarea {
+  display: block; width: 100%; font: inherit; font-size: .78rem;
+  padding: .5rem; margin: .3rem 0; color: var(--fg); background: var(--bg);
+  border: 2px solid var(--seam); resize: vertical; overflow-wrap: anywhere;
+  box-shadow: inset 2px 2px 0 var(--hard);
+}
+.opt-section textarea:focus { border-color: var(--gold); outline: none; }
+.opt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: .5rem 0; }
+.opt-status { min-height: 1.2em; }
+.opt-section.danger-zone {
+  margin-top: 2rem; padding: .8rem .9rem 1rem;
+  border: 2px solid var(--brick);
+  background: repeating-linear-gradient(135deg, transparent 0 10px, var(--seam) 10px 12px), var(--panel);
+  box-shadow: 4px 4px 0 var(--hard);
+}
+.danger-zone h2 { color: var(--warn); }
+.danger-zone .muted { color: var(--fg); }
+.btn.danger { background: var(--brick); color: var(--fg); }
+.btn.danger:hover:not(:disabled) { background: var(--brick); filter: brightness(1.12); }
+
+dialog#confirm-dialog {
+  max-width: 28rem; width: calc(100% - 2rem); padding: 1rem 1.2rem;
+  font-family: inherit;
+  color: var(--fg); background: var(--panel); border: 2px solid var(--border);
+  box-shadow: 6px 6px 0 var(--hard);
+}
+dialog#confirm-dialog::backdrop { background: var(--shadow); }
+dialog#confirm-dialog h2 { margin-top: 0; }
+dialog#confirm-dialog input {
+  font: inherit; padding: .35rem .5rem; margin-top: .4rem; color: var(--fg); background: var(--bg);
+  border: 2px solid var(--seam);
+}
+.dlg-actions { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1rem; }
+.dlg-actions .btn:last-child:not(:disabled) { background: var(--brick); }
+.toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.opt-section .toggle-row label { margin: 0; }
+.toggle-btn { min-width: 4.6rem; letter-spacing: .14em; }
+.toggle-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
+.color-pick { margin-top: .7rem; }
+.color-label { display: block; margin-bottom: .3rem; }
+.color-row { display: flex; flex-wrap: wrap; gap: .4rem; }
+.color-chip { width: 1.9rem; height: 1.9rem; padding: 0; border: 3px solid var(--hard); cursor: pointer; box-shadow: 2px 2px 0 var(--hard); }
+.color-chip[aria-pressed="true"] { outline: 3px solid var(--fg); outline-offset: 2px; }
+.color-chip:focus-visible { outline: 3px dashed var(--fg); outline-offset: 2px; }

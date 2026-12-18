@@ -1,0 +1,57 @@
+/* Onglet Golden Market : stand en bois, bulle en papier kraft. Couleurs uniquement via les variables de themes.css. */
+#market { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+#market h3 { margin: 0 0 .4rem; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.market-locked, .market-closed p { margin: 0; }
+.market-closed { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 1rem; border: 2px dashed var(--border); background: var(--panel2); }
+.market-closed .bp-buy { flex: 1 1 14rem; }
+.wallet { display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: baseline; padding: .5rem .7rem; border: 2px solid var(--wood-hi); background: var(--wood-lo); }
+.wallet .tokens, .register-stats .tokens { font-weight: 700; color: var(--gold); }
+.wallet .rep, .register-stats .rep { color: var(--muted); font-size: .85rem; }
+.register-stats .tokens { font-size: 1.1rem; }
+
+.market-stand { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem; padding: .8rem; background: var(--wood); border: 2px solid var(--hard); box-shadow: 3px 3px 0 var(--hard); min-width: 0; }
+.market-empty { display: flex; align-items: center; gap: 1rem; min-width: 0; }
+.market-countdown { margin: .2rem 0 0; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
+.customer { flex: none; width: 5.5rem; height: 5.5rem; }
+.customer-svg { width: 100%; height: 100%; display: block; }
+.c-shadow { fill: var(--shadow); }
+.c-boots { fill: var(--boots); }
+.c-skin { fill: var(--p0); }
+.persona-1 .c-skin { fill: var(--p1); }
+.persona-2 .c-skin { fill: var(--p2); }
+.persona-3 .c-skin { fill: var(--p3); }
+.c-hair { fill: var(--c-hair); }
+.c-body { fill: var(--kraft-dk); }
+.c-apron { fill: var(--kraft); }
+.c-rich .c-body { fill: var(--c-rich); }
+.c-vip .c-body { fill: var(--c-vip); }
+.c-golden .c-body { fill: var(--c-golden); }
+.c-hat { fill: var(--hard); }
+.c-purse { fill: var(--gold); stroke: var(--hard); stroke-width: .8; }
+.c-crown, .c-star { fill: var(--gold); stroke: var(--hard); stroke-width: .6; }
+.c-sash { fill: var(--gold); }
+.c-halo { fill: var(--c-halo); }
+
+.bubble { flex: 1 1 15rem; min-width: 0; padding: .7rem .8rem; background: var(--kraft); color: var(--kraft-fg); border: 2px solid var(--hard); box-shadow: 3px 3px 0 var(--hard); overflow-wrap: anywhere; }
+.bubble-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem .6rem; align-items: baseline; }
+.cust-type { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; padding: 0 .35rem; border: 1px solid var(--kraft-fg); }
+.cust-type.t-golden, .cust-type.t-vip { border-width: 2px; }
+.cust-line { margin: .4rem 0; font-style: italic; }
+.order-items { list-style: none; margin: 0 0 .5rem; padding: 0; display: flex; flex-direction: column; gap: .2rem; }
+.order-item { display: flex; align-items: center; gap: .5rem; padding: .15rem .3rem; border: 1px solid var(--kraft-fg); }
+.order-item.short .order-qty { text-decoration: underline wavy; }
+.order-icon { width: 1.4rem; text-align: center; }
+.order-name { flex: 1; min-width: 0; }
+.order-qty { font-weight: 700; font-variant-numeric: tabular-nums; }
+.bubble-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.bubble-foot .reward { font-weight: 700; }
+.bubble-foot .btn { min-height: 2.4rem; min-width: 7rem; text-transform: uppercase; letter-spacing: .1em; }
+
+.market-stats dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .4rem; margin: 0; }
+.market-stats .stat { padding: .3rem .5rem; border: 1px dashed var(--seam); min-width: 0; }
+.market-stats dt { font-size: .72rem; color: var(--muted); }
+.market-stats dd { margin: 0; font-weight: 700; font-size: 1.05rem; }
+.market-up { min-width: 0; overflow-wrap: anywhere; }
+.market-up.locked { opacity: .8; border-style: dashed; }
+.market-mastery .market-up { border-color: var(--gold); }
+.upgrade.has-mastery .label { color: var(--gold); }
