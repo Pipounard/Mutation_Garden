@@ -89,8 +89,8 @@ return [
     'sunflower_seed' => [
         'name' => ['en' => 'Sunflower Seed Chance', 'fr' => 'Chance de graine du tournesol'],
         'description' => ['en' => 'Increases the chance of getting a Sunflower seed', 'fr' => 'Augmente la chance d\'obtenir une graine du tournesol'],
-        'effect' => ['type' => 'seed_chance_pct', 'plant' => 'sunflower', 'per_level' => 10],
-        'max_level' => 3,
+        'effect' => ['type' => 'seed_chance_pct', 'plant' => 'sunflower', 'per_level' => 5],
+        'max_level' => 2,
         'max_pct' => 100,
         'requires' => [['type' => 'discovered', 'plant' => 'sunflower']],
         'cost' => ['plants' => ['sunflower' => 2], 'money' => 400],
@@ -127,7 +127,7 @@ return [
     'moon_lily_seed' => [
         'name' => ['en' => 'Moon Lily Seed Chance', 'fr' => 'Chance de graine du lys lunaire'],
         'description' => ['en' => 'Increases the chance of getting a Moon Lily seed', 'fr' => 'Augmente la chance d\'obtenir une graine du lys lunaire'],
-        'effect' => ['type' => 'seed_chance_pct', 'plant' => 'moon_lily', 'per_level' => 15],
+        'effect' => ['type' => 'seed_chance_pct', 'plant' => 'moon_lily', 'per_level' => 10],
         'max_level' => 2,
         'max_pct' => 100,
         'requires' => [['type' => 'discovered', 'plant' => 'moon_lily']],

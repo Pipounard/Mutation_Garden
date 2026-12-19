@@ -207,7 +207,13 @@ test('v9 catalogue reel : invariants (prev, prix, graines, max_bp, min_grid, blu
         $mut = $real9['upgrades'][$m['result'] . '_mutation'] ?? ($rid === 'clover_sandwich' ? $real9['upgrades']['lucky_mutation'] : null);
         if ($mut) { eq($m['chance_bp'] + $mut['max_level'] * $mut['effect']['per_level'], $mut['max_bp'], "max_bp = chance_bp + max_level x per_level ($rid)"); }
     }
-    foreach (['sunflower', 'moon_lily', 'golden_orchid'] as $p) { $u = $real9['upgrades'][$p . '_seed']; ok($real9['plants'][$p]['seed_chance'] + $u['max_level'] * $u['effect']['per_level'] >= 100, "$p : 100 % atteignable"); }
+    // bases choisies par l'utilisateur : plus la plante est avancee, plus sa graine est rare
+    foreach (['lucky_clover' => 50, 'sunflower' => 60, 'moon_lily' => 40, 'golden_orchid' => 25, 'celestial_lotus' => 5] as $p => $pct) { eq($pct, $real9['plants'][$p]['seed_chance'], "$p : chance de graine de base"); }
+    // aucun niveau payant sans effet : 100 % n'est jamais atteint avant le dernier niveau
+    foreach ($real9['upgrades'] as $uid => $u) {
+        if ($u['effect']['type'] !== 'seed_chance_pct') { continue; }
+        ok($real9['plants'][$u['effect']['plant']]['seed_chance'] + $u['max_level'] * $u['effect']['per_level'] <= 100, "$uid : chaque niveau a un effet");
+    }
     eq(2, $real9['upgrades']['grid_size']['max_level']); eq(1, $real9['upgrades']['second_garden']['max_level']);
     // catalogue invalide : plan manquant, motif hors limites, plante en avance, rotations invalides
     $c = $real9; unset($c['mutations']['sunflower_cross']['blueprint']);
@@ -457,7 +463,7 @@ test('v10 validateCatalog wilt_time_pct : doublon, cible presente, per_level, pr
     $up = $c0['upgrades']; $levels = [];
     foreach ($up as $id => $u) { $levels[$id] = $u['max_level']; $e = $u['effect'];
         if (str_ends_with($id, '_speed')) { ok($u['max_level'] * $e['per_level'] <= 50, "$id : <= 50 %"); }
-        if (str_ends_with($id, '_seed')) { $pl = $c0['plants'][$e['plant']]; ok($pl['seed_chance'] + $u['max_level'] * $e['per_level'] >= 100, "$id : 100 % atteignable"); }
+        if (str_ends_with($id, '_seed')) { $pl = $c0['plants'][$e['plant']]; ok($pl['seed_chance'] + $u['max_level'] * $e['per_level'] <= 100, "$id : aucun niveau inutile"); }
     }
     ok(count(array_unique($levels)) >= 4, 'niveaux max diversifies');
     eq(4, $up['wilt_time']['max_level']); eq(50, $up['wilt_time']['effect']['per_level']);
