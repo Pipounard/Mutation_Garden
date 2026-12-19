@@ -91,6 +91,7 @@ export function initGarden(el, acts) {
   // Tap hors du jardin, fermeture d'un dialogue : on désarme.
   document.addEventListener('click', (e) => {
     const t = e.target;
+    if (t && t.isConnected === false) return; // sachet cliqué : renderSeeds vient de le remplacer, ce n'est pas un clic dehors
     if (t && t.closest && !t.closest('#garden') && !t.closest('#ctx-menu')) disarmSeed();
   });
   document.addEventListener('close', () => disarmSeed(), true);

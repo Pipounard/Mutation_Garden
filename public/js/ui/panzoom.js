@@ -1,8 +1,8 @@
 // Vue déplaçable : molette ou pincement pour zoomer, appui + glissement pour se déplacer.
 // Un glissement ne déclenche jamais le clic d'une case ; un simple clic reste un clic.
-const MIN = 0.35;
+const MIN = 0.25; // assez petit pour voir deux jardins 5×5 entiers sur un téléphone
 const MAX = 2.5;
-export const DRAG_PX = 6;
+export const DRAG_PX = 12; // en dessous, main ou doigt qui tremble : c'est un clic (récolte), pas un glissement
 const KEEP_PX = 80; // portion du jardin toujours visible
 
 export function panZoom(viewport, stage) {
@@ -66,6 +66,7 @@ export function panZoom(viewport, stage) {
 
   viewport.addEventListener('pointermove', (e) => {
     if (!pts.has(e.pointerId)) return;
+    if (e.pointerType === 'mouse' && e.buttons === 0) { end(e); return; } // bouton relâché hors du jardin : on lâche
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pinch && pts.size === 2) {
       const [a, b] = [...pts.values()];

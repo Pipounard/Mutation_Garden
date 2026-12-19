@@ -130,6 +130,7 @@
   .upgrade .cost { justify-self: start; }
   .upgrade .btn { width: 100%; min-width: 0; }
   .sell-row { flex-direction: column; align-items: stretch; }
+  .sell-row .label { flex: none; } /* en colonne, la base de 10rem deviendrait une hauteur */
   .sell-row .slider { flex: none; width: 100%; min-height: 44px; }
   .seed-grid { grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); }
   .bp-grid { grid-template-columns: repeat(var(--bp-cols, 3), minmax(0, 2.6rem)); }

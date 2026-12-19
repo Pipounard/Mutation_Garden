@@ -381,6 +381,15 @@ const attrs = (r) => { let o = ''; const w = (n) => { for (const [k, v] of Objec
     ok(/e\.key === 'ContextMenu'/.test(g) && /shiftKey && e\.key === 'F10'/.test(g), 'garden : touche Menu et Maj+F10');
     ok(/'aria-pressed': selectedSeed === id/.test(g) && /armed/.test(g), 'garden : sachet aria-pressed + .armed');
     ok(/key === 'Escape'[\s\S]{0,80}disarmSeed\(\)/.test(g), 'garden : Echap desarme'); ok(/closest\('#garden'\)[\s\S]{0,80}disarmSeed/.test(g), 'garden : tap hors jardin desarme');
+    ok(/isConnected === false\) return;[\s\S]{0,160}closest\('#garden'\)/.test(g), 'garden : un sachet re-rendu pendant son clic n\'est pas un tap hors jardin');
+    // panzoom : recolte au clic gauche malgre un tremblement ; bouton relache hors du jardin = plus de glissement
+    const { panZoom } = await imp('public/js/ui/panzoom.js', '?clic');
+    const vp = new FakeEl('div'), sg = new FakeEl('div'); panZoom(vp, sg);
+    const pm = (x, buttons = 1) => ({ pointerType: 'mouse', pointerId: 1, button: 0, buttons, clientX: x, clientY: 0 });
+    const swallowed = (px) => { let s = false; vp.dispatch('pointerdown', pm(0)); vp.dispatch('pointermove', pm(px)); vp.dispatch('pointerup', pm(px, 0)); vp.dispatch('click', { stopPropagation() { s = true; }, preventDefault() {} }); return s; };
+    eq(false, swallowed(9), 'panzoom : 9 px de tremblement = clic conserve'); eq(true, swallowed(40), 'panzoom : 40 px = glissement, clic avale'); eq(false, swallowed(0), 'panzoom : clic suivant intact');
+    vp.dispatch('pointerdown', pm(0)); const tr = sg.style.getPropertyValue ? () => sg.style.getPropertyValue('transform') : () => JSON.stringify(sg.style);
+    const before = tr(); vp.dispatch('pointermove', pm(200, 0)); eq(before, tr(), 'panzoom : bouton relache dehors, le jardin ne suit plus la souris');
     ok(/lastSeedPointer !== 'mouse'[\s\S]{0,40}preventDefault/.test(g), 'garden : pas de DnD HTML5 au toucher, DnD souris conserve'); ok(/key === 'Enter' \|\| e\.key === ' '/.test(g), 'garden : sachet armable au clavier');
     ok(/lp\.fired\) return/.test(g) && /lp\.cancel\(\)/.test(g), 'garden : exclusion drag / appui long');
     ok(/pointerType === 'mouse' && e\.button !== 0/.test(g), 'garden : drag jardinier souris bouton gauche seul');

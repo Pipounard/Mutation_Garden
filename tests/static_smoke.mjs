@@ -176,6 +176,10 @@ if (!hasWasm) {
     eq(a, b, 'parite php-wasm/CLI etape ' + i); game = a.game;
   }
   // tirages (random_int) fonctionnels sous wasm : une longue absence avec plantes ne doit pas donner 500
+  // Regression : php-wasm fuit des descripteurs et meurt vers 2000 executions ; l'instance doit etre renouvelee.
+  let alive = 0;
+  for (let i = 0; i < 2200; i++) { const r = await rt.run({ method: 'GET', lang: 'en', ctype: null, body: '', now: T0, game }).catch(() => null); if (r && r.status === 200) alive++; else break; }
+  ok(alive === 2200, `endurance : 2200 requetes php-wasm sans panne (${alive})`);
   const w = await rt.run({ method: 'GET', lang: 'en', ctype: null, body: '', now: T0 + 30 * 86400, game });
   ok(w.status === 200, 'php-wasm : tick long (random_int) sans 500');
 }
