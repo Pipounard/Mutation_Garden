@@ -24,8 +24,8 @@ export async function createRuntime(opts = {}) {
   const base = opts.base || (typeof document !== 'undefined' ? document.baseURI : 'http://localhost/');
   const f = opts.fetchFn || ((...a) => fetch(...a));
   const [wasmRes, bundleRes] = await Promise.all([
-    f(new URL('vendor/php-wasm/php_8_3.wasm', base).href),
-    f(new URL('app/bundle.json', base).href),
+    f(new URL(__WASM__, base).href), // chemins versionnés, écrits par tools/build_static.mjs
+    f(new URL(__BUNDLE__, base).href),
   ]);
   if (!wasmRes.ok || !bundleRes.ok) throw new Error('static assets unavailable');
   const [wasmBinary, files] = await Promise.all([wasmRes.arrayBuffer(), bundleRes.json()]);

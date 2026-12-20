@@ -13,6 +13,8 @@ function cfgOf(s, g, i) {
   return Number.isInteger(v) ? v : 3;
 }
 
+const cleans = (s) => Object.values(s.upgrades ?? {}).some((u) => u.effect_type === 'gardener_clean' && u.level > 0);
+
 function ensureDialog() {
   if (dlg) {
     if (!dlg.parentNode) document.body.append(dlg);
@@ -108,6 +110,7 @@ function render(focusKey = null) {
   dlg.append(
     h('h2', { id: 'gcfg-title', text: T.cfgTitle }),
     h('p', { class: 'muted', text: T.cfgHelp(gd.garden + 1) }),
+    ...(cleans(s) ? [h('p', { class: 'muted gcfg-clean', text: T.cfgCleanHelp })] : []),
     h(
       'div',
       { class: 'gcfg-panes' },

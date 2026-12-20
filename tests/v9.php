@@ -545,11 +545,11 @@ test('v14 tout vendre : stock entier, bonus, autres plantes intactes, refus sans
 });
 test('v16 detail des niveaux : couts et effets exacts, paliers verrouilles sans fuite', function () use ($cat9Live, $T9) {
     $c = $cat9Live; $disc = array_fill_keys(array_keys($c['plants']), true);
-    $s = mk($c, $T9, ['discovered' => $disc, 'money' => Rules::MAX_MONEY, 'plants' => array_fill_keys(array_keys($c['plants']), 5000), 'upgrades' => ['second_garden' => 1, 'clover_speed' => 2, 'lucky_speed' => 2, 'sunflower_speed' => 2, 'moon_lily_speed' => 2, 'golden_orchid_speed' => 2, 'lotus_speed' => 2], 'blueprints' => array_keys($c['mutations']), 'mut_last' => $T9]);
+    $s = mk($c, $T9, ['discovered' => $disc, 'money' => Rules::MAX_MONEY, 'plants' => array_fill_keys(array_keys($c['plants']), 5000), 'upgrades' => ['gardener' => 1, 'second_garden' => 1, 'clover_speed' => 2, 'lucky_speed' => 2, 'sunflower_speed' => 2, 'moon_lily_speed' => 2, 'golden_orchid_speed' => 2, 'lotus_speed' => 2], 'blueprints' => array_keys($c['mutations']), 'mut_last' => $T9]);
     $ups = toA(\View\StateView::build($s, $c, $T9, 'en'))['upgrades']; eq(count($c['upgrades']), count($ups));
     foreach ($ups as $id => $u) {
         eq($u['max_level'] + 1, count($u['levels']), "$id : un niveau par ligne + depart"); eq($u['current'], $u['levels'][$u['level']]['value'], "$id : valeur actuelle"); eq(null, $u['levels'][0]['cost']);
-        $n = $u['level'] + 1; eq($u['next'], $u['levels'][$n]['value']); eq($u['next_cost'], $u['levels'][$n]['cost'], "$id : cout suivant");
+        $n = $u['level'] + 1; eq($u['next'], $u['levels'][$n]['value'] ?? null); eq($u['next_cost'], $u['levels'][$n]['cost'] ?? null, "$id : cout suivant");
         // achat reel de tous les niveaux : le detail annoncait exactement le prix debite et l'effet obtenu
         for ($st = $s; $n <= $u['max_level']; $n++) {
             $st = $st->with(['money' => Rules::MAX_MONEY, 'plants' => array_fill_keys(array_keys($c['plants']), 5000)]);
@@ -661,4 +661,21 @@ test('v20 statistiques : mutation, Jardinier, temps de jeu, ancienne partie, val
         eq(array_keys($s->stats), array_keys($r)); ok($r['earned'] >= 0 && $r['earned'] <= Game\Stats::MAX && $r['since'] <= $T && $r['sales'] === 0); eq(array_keys($c['plants']), array_keys($r['plants'])); eq(Game\Stats::PLANT, array_keys($r['plants']['clover'])); ok(!isset($r['found']['sunflower']));
     }
     $v = toA(\View\StateView::build($s, $c, $T, 'en'))['stats']; eq(['clover'], array_keys($v['plants'])); ok(!preg_match('/lucky|sunflower|orchid|lotus|lily/', (string)json_encode($v)), 'plante inconnue absente');
+});
+test('v22 Jardinier : nettoyage des plantes fanees, replantation selon le reglage et les graines', function () use ($cat9Live, $T9) {
+    $c = $cat9Live; $T = $T9; $w = fn(string $p) => mkc($p, $T - 2000, $T - 1500, 600, 'seed');
+    $run = fn(array $cfg, array $seeds, int $clean = 1, string $p = 'sunflower') => Engine::tick(gd(['upgrades' => ['gardener' => 1, 'gardener_cleanup' => $clean], 'seeds' => $seeds, 'cell_cfg' => $cfg, 'gardens' => [grid([0 => $w($p), 4 => $w($p)])]]), $c, $T, boom());
+    $s = $run([], ['sunflower' => 2]); eq('sunflower', $s->gardens[0][4]['plant']); ok($s->gardens[0][4]['ready_at'] > $T, 'replantee'); eq(1, $s->seeds['sunflower'], 'une graine depensee'); eq(0, $s->plants['sunflower'], 'ne rapporte rien');
+    eq($w('sunflower'), $s->gardens[0][0], 'hors de portee : intacte'); eq([1, 1, 0], [$s->stats['plants']['sunflower']['lost'], $s->stats['plants']['sunflower']['planted'], $s->stats['plants']['sunflower']['auto']]);
+    eq('seed', $s->gardens[0][4]['origin']); eq(null, $run([], [])->gardens[0][4], 'sans graine : retiree seulement'); eq('clover', $run([], [], 1, 'clover')->gardens[0][4]['plant'], 'trefle : graines gratuites');
+    $s = $run(['0:0' => Rules::CFG_HARVEST], ['sunflower' => 2]); eq(null, $s->gardens[0][4], 'replantation coupee : retiree seulement'); eq(2, $s->seeds['sunflower']);
+    $s = $run(['0:0' => Rules::CFG_REPLANT], ['sunflower' => 2]); ok($s->gardens[0][4]['ready_at'] > $T, 'recolte coupee : nettoyee et replantee');
+    eq($w('sunflower'), $run([], ['sunflower' => 2], 0)->gardens[0][4], 'sans l amelioration : intacte');
+    $r = Engine::tick(gd(['upgrades' => ['gardener' => 1, 'gardener_cleanup' => 1], 'cell_cfg' => ['0:0' => Rules::CFG_REPLANT], 'gardens' => [grid([4 => ripe('clover', $T)])]]), $c, $T, boom()); eq(ripe('clover', $T), $r->gardens[0][4], 'mure mais recolte coupee : intacte');
+    // achat et affichage
+    $p = ['money' => 4000, 'plants' => ['clover' => 250]]; eq('locked', Engine::buyUpgrade(gd(['upgrades' => []] + $p), $c, $T, 'gardener_cleanup', boom())->error);
+    ok(!str_contains((string)json_encode(\View\StateView::build(gd(['upgrades' => []] + $p), $c, $T, 'en')), 'gardener_cleanup'), 'rien d expose sans jardinier');
+    $b = Engine::buyUpgrade(gd($p), $c, $T, 'gardener_cleanup', boom()); ok($b->ok); eq([0, 0], [$b->state->money, $b->state->plants['clover']]);
+    $u = toA(\View\StateView::build($b->state, $c, $T, 'en'))['upgrades']; eq(['gardener', 'gardener', 'auto', 1], [$u['gardener_cleanup']['target']['kind'], $u['gardener']['target']['kind'], $u['gardener_cleanup']['unit'], $u['gardener_cleanup']['current']]); eq('garden', $u['wilt_time']['target']['kind']);
+    eq(1, dec7(SaveCodec::encode($b->state), $c, $T)->upgrades['gardener_cleanup'], 'sauvegarde');
 });

@@ -66,15 +66,17 @@ function table(d) {
   return h('div', { class: 'stat-table-wrap', tabindex: '0', role: 'region', 'aria-label': T.statByPlant }, h('table', { class: 'stat-table' }, h('thead', {}, head), h('tbody', {}, ...d.plants.map(row), foot)));
 }
 
+/** Absent tant que le Golden Market n'est pas débloqué ; à zéro tant que le stand n'est pas ouvert. */
 function market(d) {
-  const m = d.s.market;
-  if (m?.status !== 'open') return null;
+  if ((d.s.market?.status ?? 'locked') === 'locked') return null;
+  const m = { stats: { delivered: 0, earned: 0, vip_seen: 0, streak: 0, best_streak: 0 }, rep: { level: 0 }, ...d.s.market };
   const icon = currencyIcon(d.s, 'tokens');
   return section(T.tabMarket, list([
     [T.statDelivered, formatNum(m.stats.delivered)],
     [T.statEarned, `${icon} ${formatNum(m.stats.earned)}`],
     [T.statTokensSpent, `${icon} ${formatNum(d.st.tokens_spent)}`],
     [T.statTokensAvg, m.stats.delivered > 0 ? `${icon} ${formatNum(Math.round(m.stats.earned / m.stats.delivered))}` : '–'],
+    [T.statStreak, formatNum(m.stats.streak)],
     [T.statBest, formatNum(m.stats.best_streak)],
     [T.statVip, formatNum(m.stats.vip_seen)],
     [T.statReputation, formatNum(m.rep.level)],
@@ -170,13 +172,19 @@ function build(s) {
 
 /** Ne redessine que si une donnée a changé ; garde le défilement du tableau. */
 export function renderStats(root, s) {
-  if (!s.stats) return;
   const key = JSON.stringify([getLang(), s.stats, s.money, s.plants, s.seeds, s.upgrades, s.blueprints, s.market, (s.gardens ?? []).map((g) => g.cells.map((c) => c?.status ?? null))]);
   if (keys.get(root) === key) return;
-  keys.set(root, key);
   const left = root.querySelectorAll('.stat-table-wrap')[0]?.scrollLeft ?? 0;
+  let body;
+  try {
+    body = build(s);
+  } catch (e) {
+    console.error(e);
+    body = [h('p', { class: 'muted', text: T.statUnavailable })]; // jamais un onglet vide sans explication
+  }
+  keys.set(root, key);
   clear(root);
-  root.append(h('div', { class: 'stats' }, ...build(s)));
+  root.append(h('div', { class: 'stats' }, ...body));
   const wrap = root.querySelectorAll('.stat-table-wrap')[0];
   if (wrap && left) wrap.scrollLeft = left;
 }

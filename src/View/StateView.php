@@ -33,6 +33,7 @@ final class StateView
         'payload_too_large' => 'Request too large.',
         'unsupported_media_type' => 'Unsupported content type.',
         'server_error' => 'Internal server error.',
+        'outdated' => 'The game has been updated. Reload the page to continue.',
         'not_for_sale' => 'This seed is not for sale.',
         'seed_shop_locked' => 'Unlock this plant\'s seed sale first.',
         'import_too_large' => 'Save code too large.',
@@ -75,6 +76,7 @@ final class StateView
         'payload_too_large' => 'Requête trop volumineuse.',
         'unsupported_media_type' => 'Type de contenu non pris en charge.',
         'server_error' => 'Erreur interne du serveur.',
+        'outdated' => 'Le jeu a été mis à jour. Rechargez la page pour continuer.',
         'not_for_sale' => "Cette graine n'est pas en vente.",
         'seed_shop_locked' => "Débloquez d'abord la vente de graines de cette plante.",
         'import_too_large' => 'Code de sauvegarde trop volumineux.',
@@ -412,14 +414,14 @@ final class StateView
                 'bonus_levels' => $max - (int)$u['max_level'],
                 'effect_type' => $e['type'],
                 'target' => $structural
-                    ? ['kind' => 'garden', 'id' => null, 'plant_id' => null, 'plant_name' => null]
+                    ? ['kind' => in_array($e['type'], ['gardener', 'gardener_clean'], true) ? 'gardener' : 'garden', 'id' => null, 'plant_id' => null, 'plant_name' => null]
                     : [
                         'kind' => $isRecipe ? 'recipe' : 'plant',
                         'id' => $isRecipe ? Rules::opaqueRecipe($cat, $tid) : $tid,
                         'plant_id' => $plantId,
                         'plant_name' => isset($s->discovered[$plantId]) ? Locale::text($cat['plants'][$plantId]['name'], $lang) : '???',
                     ],
-                'unit' => ['grow_time_pct' => 'seconds', 'sell_price_pct' => 'bonus_pct', 'mutation_chance_bp' => 'bp', 'seed_chance_pct' => 'pct', 'grid_size' => 'size', 'second_grid_size' => 'size', 'extra_garden' => 'count', 'gardener' => 'gardener', 'wilt_time_pct' => 'bonus_pct', 'seed_shop' => 'lock'][$e['type']],
+                'unit' => ['grow_time_pct' => 'seconds', 'sell_price_pct' => 'bonus_pct', 'mutation_chance_bp' => 'bp', 'seed_chance_pct' => 'pct', 'grid_size' => 'size', 'second_grid_size' => 'size', 'extra_garden' => 'count', 'gardener' => 'gardener', 'gardener_clean' => 'auto', 'wilt_time_pct' => 'bonus_pct', 'seed_shop' => 'lock'][$e['type']],
                 'current' => Rules::effectValue($cat, $s, $id),
                 'next' => $nextVal,
                 'next_cost' => $next,

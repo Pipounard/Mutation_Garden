@@ -46,10 +46,6 @@
 .bubble-foot .reward { font-weight: 700; }
 .bubble-foot .btn { min-height: 2.4rem; min-width: 7rem; text-transform: uppercase; letter-spacing: .1em; }
 
-.market-stats dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .4rem; margin: 0; }
-.market-stats .stat { padding: .3rem .5rem; border: 1px dashed var(--seam); min-width: 0; }
-.market-stats dt { font-size: .72rem; color: var(--muted); }
-.market-stats dd { margin: 0; font-weight: 700; font-size: 1.05rem; }
 .market-up { min-width: 0; overflow-wrap: anywhere; }
 .market-up.locked { opacity: .8; border-style: dashed; }
 .market-mastery .market-up { border-color: var(--gold); }

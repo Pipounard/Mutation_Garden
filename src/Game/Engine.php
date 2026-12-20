@@ -93,17 +93,20 @@ final class Engine
     /** Un passage du Jardinier à l'instant $t sur les cases de sa zone (stock modifié par référence). */
     private static function gardenerStep(GameState $s, array $cat, float $t, array $cells, int $g, array $zone, array &$plants, array &$seeds, callable $rng, array &$stats): array
     {
+        $cleans = Rules::gardenerCleans($cat, $s);
         foreach ($zone as $idx) {
             $c = $cells[$idx] ?? null;
-            if ($c === null || Rules::status($c, $t) !== 'mature') {
-                continue;
-            }
+            $status = $c === null ? null : Rules::status($c, $t);
             $cfg = Rules::cellCfg($s, $g, $idx);
-            if (($cfg & Rules::CFG_HARVEST) === 0 || ($plants[$c['plant']] ?? 0) >= Rules::MAX_COUNT) {
+            if ($status === 'wilted' && $cleans) {
+                // plante fanée : retirée sans rien rapporter, même là où la récolte auto est coupée
+                $stats = Stats::plant($stats, $c['plant'], ['lost' => 1]);
+            } elseif ($status === 'mature' && ($cfg & Rules::CFG_HARVEST) !== 0 && ($plants[$c['plant']] ?? 0) < Rules::MAX_COUNT) {
+                $won = self::collect($cat, $s, $c, $plants, $seeds, $rng);
+                $stats = Stats::plant($stats, $c['plant'], ['auto' => 1, 'seeds_won' => $won === true ? 1 : 0]);
+            } else {
                 continue;
             }
-            $won = self::collect($cat, $s, $c, $plants, $seeds, $rng);
-            $stats = Stats::plant($stats, $c['plant'], ['auto' => 1, 'seeds_won' => $won === true ? 1 : 0]);
             $cells[$idx] = null;
             if (($cfg & Rules::CFG_REPLANT) === 0) {
                 continue;

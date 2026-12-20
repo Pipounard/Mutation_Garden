@@ -268,6 +268,14 @@ return [
             3 => ['money' => 20000, 'plants' => ['lucky_clover' => 200]],
         ],
     ],
+    'gardener_cleanup' => [
+        'name' => ['en' => 'Withered Cleanup', 'fr' => 'Nettoyage des fanées'],
+        'description' => ['en' => 'The gardener clears withered plants around him and replants them where auto-replant is on', 'fr' => 'Le jardinier retire les plantes fanées autour de lui et les replante là où la replantation auto est active'],
+        'effect' => ['type' => 'gardener_clean', 'per_level' => 1],
+        'max_level' => 1,
+        'requires' => [['type' => 'upgrade_level', 'upgrade' => 'gardener', 'min' => 1]],
+        'cost' => ['plants' => ['clover' => 250], 'money' => 4000],
+    ],
     // Terreau durable : allonge globalement le délai avant que les plantes ne fanent (+50 % par niveau).
     'wilt_time' => [
         'name' => ['en' => 'Everlasting Soil', 'fr' => 'Terreau durable'],
@@ -288,8 +296,8 @@ return [
         ],
     ],
     'lotus_speed' => [
-        'name' => ['en' => 'Celestial Lotus Growth', 'fr' => 'Croissance du lotus céleste'],
-        'description' => ['en' => 'Decreases the growth time of Celestial Lotus', 'fr' => 'Réduit le temps de croissance du lotus céleste'],
+        'name' => ['en' => 'Celestial Lotus Fertilizer', 'fr' => 'Engrais du lotus céleste'],
+        'description' => ['en' => 'Reduces Celestial Lotus growth time', 'fr' => 'Réduit le temps de pousse du lotus céleste'],
         'effect' => ['type' => 'grow_time_pct', 'plant' => 'celestial_lotus', 'per_level' => 10],
         'max_level' => 5,
         'min_grow_seconds' => 360,

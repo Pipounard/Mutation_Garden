@@ -10,6 +10,9 @@ let built = false;
 let sellBody, seedsSec, seedsBody, upsBody, hintEl, showBox, lastS;
 const view = loadView();
 const GARDEN_KEY = '_garden';
+const GARDENER_KEY = '_gardener';
+// Section d'une amélioration : sa plante, sinon le jardin ou le jardinier.
+const groupOf = (u) => u.target.plant_id ?? (u.target.kind === 'gardener' ? GARDENER_KEY : GARDEN_KEY);
 const seedCards = new Map(); // id -> {el, name, price, stock, btn}
 const groups = new Map();
 const sellRows = new Map(); // id -> {row, label, range, out, gain, btn, all, price, bonus}
@@ -59,7 +62,7 @@ function applyView(s) {
   const on = view.hide_maxed;
   showBox.checked = !on;
   for (const [id, u] of Object.entries(s.upgrades)) {
-    const g = groups.get(u.target.plant_id ?? GARDEN_KEY);
+    const g = groups.get(groupOf(u));
     const c = g && g.cards.get(id);
     if (!c) continue;
     const maxed = u.next_cost === null && u.next_locked !== true;
@@ -196,11 +199,11 @@ function renderUpgrades(s, actions) {
   const wanted = [];
   const titles = new Map();
   for (const [id, u] of Object.entries(s.upgrades)) {
-    const pid = u.target.plant_id ?? GARDEN_KEY;
+    const pid = groupOf(u);
     wanted.push([id, u, pid]);
-    titles.set(pid, u.target.plant_id === null ? T.gardenSelectLabel : u.target.plant_name);
+    titles.set(pid, pid === GARDEN_KEY ? T.gardenSelectLabel : pid === GARDENER_KEY ? T.gardenerSection : u.target.plant_name);
   }
-  const order = [...Object.keys(s.plants_catalog).filter((p) => titles.has(p)), ...[...titles.keys()].filter((p) => !(p in s.plants_catalog))];
+  const order = [...Object.keys(s.plants_catalog).filter((p) => titles.has(p)), ...[...titles.keys()].filter((p) => !(p in s.plants_catalog)).sort()]; // inconnues éventuelles, jardin, jardinier
   for (const pid of order) {
     let g = groups.get(pid);
     if (!g) {

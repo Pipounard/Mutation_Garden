@@ -8,7 +8,7 @@ use Game\{Rules, GameState, Engine};
 $real6 = \Http\Boot::catalog();
 $T6 = 1000000.0;
 const BOTH6 = ['clover' => true, 'lucky_clover' => true];
-const NEW6 = 25; // ameliorations v9 + jardinier (verrouillees tant que tournesol non decouvert)
+const NEW6 = 26; // ameliorations v9 + jardinier (verrouillees tant que tournesol non decouvert)
 function st6(array $over = [], ?array $cat = null): GameState {
     global $real6, $T6;
     return mk($cat ?? $real6, $T6, $over);

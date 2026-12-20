@@ -99,6 +99,7 @@ $MSG7 = [
     'market_locked' => ['The market is not open yet.', "Le marché n'est pas encore ouvert."],
     'market_open' => ['The market is already open.', 'Le marché est déjà ouvert.'],
     'no_customer' => ['There is no customer at the stand.', 'Aucun client au stand.'],
+    'outdated' => ['The game has been updated. Reload the page to continue.', 'Le jeu a été mis à jour. Rechargez la page pour continuer.'],
     'insufficient_tokens' => ['Not enough Golden Tokens.', 'Pas assez de Golden Tokens.'],
 ];
 test('v9 StateView::message : codes exacts EN et FR, repli', function () use ($MSG7) {

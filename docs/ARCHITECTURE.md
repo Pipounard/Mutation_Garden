@@ -1,5 +1,9 @@
 # Architecture v12 - delta (PRIME sur v11 et l'historique) : XIII ci-dessous ; XII (v11) reste en vigueur
 
+> **Jardinier** : `gardener_cleanup` (type `gardener_clean`) retire les fanees de toute sa zone (meme recolte auto coupee), replante selon CFG_REPLANT et les graines. `target.kind` vaut `gardener` ou `garden` : deux sections dans la boutique.
+>
+> **Build statique** : tout le jeu est dans `dist/v-<empreinte>/` (css, js, app/bundle.json) pour que le cache du navigateur ne melange jamais deux versions. Une sauvegarde d une version plus recente renvoie 409 `outdated`, partie intacte.
+>
 > **Sauvegarde v10** : chaque jardin a sa taille (`GameState::sizeOf($g)`, `gardens[].size` dans le state). `grid_size` ne concerne que le jardin 1 ; `second_garden_size` le jardin 2 (3x3, 4x4 a l orchidee, 5x5 au lotus). Migration v<10 : niveaux equivalents offerts, aucune case perdue.
 
 ## XIV. Mobile / tactile (PROPOSITION v13, client seul : public/css, public/js, src/View/shell.php ; aucun changement serveur/API/sauvegarde ; vaut aussi pour le build statique XIII)

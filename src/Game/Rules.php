@@ -21,7 +21,7 @@ final class Rules
     public const SANDWICH_AXES = [[[-1, 0], [1, 0]], [[0, -1], [0, 1]]];
     public const ORIGIN_SEED = 'seed';
     public const ORIGIN_MUTATION = 'mutation';
-    public const STRUCTURAL = ['grid_size', 'extra_garden', 'second_grid_size', 'gardener', 'wilt_time_pct'];
+    public const STRUCTURAL = ['grid_size', 'extra_garden', 'second_grid_size', 'gardener', 'gardener_clean', 'wilt_time_pct'];
     /** Configuration de parcelle : bit 1 = récolte auto, bit 2 = replantation auto. Défaut : les deux. */
     public const CFG_HARVEST = 1;
     public const CFG_REPLANT = 2;
@@ -40,6 +40,7 @@ final class Rules
         'extra_garden' => null,
         'second_grid_size' => null,
         'gardener' => null,
+        'gardener_clean' => null,
         'wilt_time_pct' => null,
         'seed_shop' => 'plant',
     ];
@@ -52,6 +53,7 @@ final class Rules
         'extra_garden' => null,
         'second_grid_size' => null,
         'gardener' => null,
+        'gardener_clean' => null,
         'wilt_time_pct' => null,
         'seed_shop' => null,
     ];
@@ -164,7 +166,7 @@ final class Rules
             'extra_garden' => 1 + (int)$e['per_level'] * ($s->upgrades[$upgradeId] ?? 0),
             'gardener' => min(3, (int)$e['per_level'] * ($s->upgrades[$upgradeId] ?? 0)),
             'wilt_time_pct' => (int)$e['per_level'] * ($s->upgrades[$upgradeId] ?? 0),
-            'seed_shop' => min(1, (int)($s->upgrades[$upgradeId] ?? 0)),
+            'seed_shop', 'gardener_clean' => min(1, (int)($s->upgrades[$upgradeId] ?? 0)),
         };
     }
 
@@ -395,6 +397,12 @@ final class Rules
             }
         }
         return 0;
+    }
+
+    /** Le Jardinier retire-t-il les plantes fanées de sa zone ? */
+    public static function gardenerCleans(array $cat, GameState $s): bool
+    {
+        return self::structuralSum($cat, $s->upgrades, 'gardener_clean') > 0;
     }
 
     /** Position du Jardinier {g, r, c} bornée à la grille ; par défaut jardin 1, case (1,1). Null sans Jardinier. */
@@ -796,7 +804,7 @@ final class Rules
                 if (!$posInt($e['per_level'] ?? null) || count($e) !== 2) {
                     $bad("amélioration $id: effect");
                 }
-                if ((in_array($type, ['grid_size', 'second_grid_size'], true) && ($u['max_level'] ?? null) !== 2) || ($type === 'extra_garden' && ($u['max_level'] ?? null) !== 1)) {
+                if ((in_array($type, ['grid_size', 'second_grid_size'], true) && ($u['max_level'] ?? null) !== 2) || (in_array($type, ['extra_garden', 'gardener_clean'], true) && ($u['max_level'] ?? null) !== 1)) {
                     $bad("amélioration $id: max_level structurel");
                 }
             } elseif (!is_string($tv) || !isset($cat[$tk === 'plant' ? 'plants' : 'mutations'][$tv]) || !$posInt($e['per_level'] ?? null)) {

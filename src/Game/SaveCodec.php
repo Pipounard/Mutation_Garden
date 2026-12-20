@@ -5,7 +5,8 @@ namespace Game;
 
 final class SaveException extends \RuntimeException
 {
-    public function __construct(public readonly string $errorCode)
+    /** @param bool $newer sauvegarde écrite par une version plus récente du jeu */
+    public function __construct(public readonly string $errorCode, public readonly bool $newer = false)
     {
         parent::__construct($errorCode);
     }
@@ -59,7 +60,7 @@ final class SaveCodec
             throw new SaveException('import_invalid_state');
         }
         if ($v < 4 || $v > GameState::VERSION) {
-            throw new SaveException('import_unsupported_version');
+            throw new SaveException('import_unsupported_version', $v > GameState::VERSION);
         }
         try {
             return GameState::fromImport($data, $cat, $now);

@@ -50,6 +50,14 @@ for (const bad of ['', 'zzz', '{"v":99}', 'A'.repeat(100000), '\u0000\u0001', '{
   const r = cli({ method: 'GET', lang: 'en', ctype: null, body: '', now: T0, game: bad });
   ok(r.status === 200 && r.body.ok === true, 'game corrompu -> 200 (partie neuve) : ' + JSON.stringify(bad).slice(0, 20));
 }
+{ // sauvegarde d'une version plus recente (ancien onglet ouvert) : refusee et rendue intacte, jamais ecrasee
+  const [, pl] = ex.body.save.split('.'); const d = JSON.parse(Buffer.from(pl, 'base64url').toString()); d.v += 1;
+  const p2 = Buffer.from(JSON.stringify(d)).toString('base64url'); const { crc32 } = await import('node:zlib');
+  const newer = 'JDM7.' + p2 + '.' + crc32(p2).toString(16).padStart(8, '0');
+  for (const env of [{ method: 'GET', lang: 'en', ctype: null, body: '', now: T0 + 20, game: newer }, post({ action: 'export' }, newer, T0 + 20)]) {
+    const r = cli(env); eq(409, r.status, 'version plus recente : 409'); eq('outdated', r.body.error, 'version plus recente : outdated'); eq(newer, r.game, 'version plus recente : partie intacte');
+  }
+}
 const back = cli({ method: 'GET', lang: 'en', ctype: null, body: '', now: T0 - 100000, game: ex.body.save });
 ok(back.status === 200 && back.body.ok === true, 'horloge reculee : 200, pas d exception');
 const far = cli({ method: 'GET', lang: 'en', ctype: null, body: '', now: T0 + 10 * 365 * 86400, game: ex.body.save });
@@ -152,13 +160,15 @@ for (const raw of ['{pas json', 'null', '"x"', '123', '{"game":42,"last":"a"}', 
 // ---------- (c) parite php-wasm / CLI + (d) audit dist/ ----------
 const dist = path.join(root, 'dist');
 const hasDist = fs.existsSync(path.join(dist, 'index.html'));
-const hasWasm = fs.existsSync(path.join(root, 'node_modules/@php-wasm')) && fs.existsSync(path.join(dist, 'vendor/php-wasm/php_8_3.wasm')) && fs.existsSync(path.join(dist, 'app/bundle.json'));
+const ver = hasDist ? fs.readdirSync(dist).filter((d) => /^v-[0-9a-f]{12}$/.test(d)) : [];
+const app = path.join(dist, ver[0] ?? 'absent'); // tout le jeu dans un dossier versionne : le cache ne peut pas melanger deux versions
+const hasWasm = fs.existsSync(path.join(root, 'node_modules/@php-wasm')) && fs.existsSync(path.join(dist, 'vendor')) && fs.existsSync(path.join(app, 'app/bundle.json'));
 if (!hasWasm) {
   if (fs.existsSync(path.join(root, 'node_modules/@php-wasm'))) ok(false, 'node_modules/@php-wasm present mais dist/ non construit : lancer node tools/build_static.mjs');
   else console.log('SKIP php-wasm (node_modules/@php-wasm absent)');
 } else {
   const { createRequire } = await import('node:module'); globalThis.require ??= createRequire(import.meta.url);
-  const { createRuntime } = await import(pathToFileURL(path.join(dist, 'js/static/runtime.js')).href);
+  const { createRuntime } = await import(pathToFileURL(path.join(app, 'js/static/runtime.js')).href);
   const base = pathToFileURL(dist + path.sep).href;
   const fetchFn = async (u) => { const p = fileURLToPath(u); const b = fs.readFileSync(p); return { ok: true, arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length), json: async () => JSON.parse(b.toString('utf8')) }; };
   const rt = await createRuntime({ base, fetchFn });
@@ -189,6 +199,8 @@ else {
   const files = walk(dist);
   const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
   ok(!/(src|href)="\//.test(html), 'dist : aucune URL absolue /');
+  eq(1, ver.length, 'dist : une seule version'); ok([...html.matchAll(/(?:src|href)="([^"]+)"/g)].every((m) => m[1].startsWith(ver[0] + '/') && fs.existsSync(path.join(dist, m[1]))), 'dist : chaque fichier vient du dossier versionne');
+  ok(fs.readFileSync(path.join(app, 'js/static/runtime.js'), 'utf8').includes(ver[0] + '/app/bundle.json'), 'dist : moteur PHP de la meme version');
   ok(!/<script(?![^>]*\bsrc=)[^>]*>/i.test(html), 'dist : aucun script inline');
   ok(!/<style\b|\sstyle=|\son[a-z]+=/i.test(html), 'dist : aucun style/handler inline');
   ok(/Content-Security-Policy/.test(html) && /script-src &#039;self&#039;|script-src 'self'/.test(html), 'dist : meta CSP');
@@ -201,8 +213,8 @@ else {
     ok(!/\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML|document\.write/.test(c), rel + ' : innerHTML/document.write');
     ok(!/https?:\/\/(?!www\.w3\.org)/.test(c.replace(/\/\/.*$/gm, '')) || /\.css$/.test(f) === false, rel + ' : URL externe');
   }
-  const bundle = JSON.parse(fs.readFileSync(path.join(dist, 'app/bundle.json'), 'utf8'));
-  ok(fs.statSync(path.join(dist, 'app/bundle.json')).size < 1024 * 1024, 'bundle.json < 1 Mo');
+  const bundle = JSON.parse(fs.readFileSync(path.join(app, 'app/bundle.json'), 'utf8'));
+  ok(fs.statSync(path.join(app, 'app/bundle.json')).size < 1024 * 1024, 'bundle.json < 1 Mo');
   ok(Object.keys(bundle).some((k) => /Static\/entry\.php$/.test(k)) && Object.keys(bundle).some((k) => /Http\/ApiHandler\.php$/.test(k)), 'bundle : entry.php et ApiHandler.php');
   ok(!Object.keys(bundle).some((k) => /tests?\/|\.env|node_modules/.test(k)), 'bundle : pas de tests ni de secrets');
 }

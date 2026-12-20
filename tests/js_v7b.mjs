@@ -27,7 +27,7 @@ const mkDialog = (withShowModal = true) => {
   if (withShowModal) { d.showModal = function () { this.open = true; this.showCount++; }; d.close = function () { this.open = false; }; }
   registry.set('confirm-dialog', d); return d;
 };
-const i18n = await imp('public/js/ui/i18n.js');
+const i18n = await imp('public/js/ui/i18n.js'); const { T } = i18n;
 const { confirmDialog } = await imp('public/js/ui/modal.js');
 const btns = (d) => d.querySelectorAll('button');
 
@@ -175,6 +175,11 @@ const attrs = (r) => { let o = ''; const w = (n) => { for (const [k, v] of Objec
       const { renderStats } = await imp('public/js/ui/stats.js'); const el = new FakeEl('div'); const s = structuredClone(sc.garden); renderStats(el, s); const txt = el.textContent;
       ok(!/undefined|NaN|\[object/.test(txt), lang + ' statistiques : aucun trou : ' + (txt.match(/.{30}(undefined|NaN|\[object).{10}/) || [])[0]); ok(!other.test(txt), lang + ' statistiques : une seule langue : ' + (txt.match(other) || [])[0]); ok(!/\?\?\?/.test(txt), 'statistiques : aucune plante inconnue');
       eq(Object.keys(s.stats.plants).length + 2, el.querySelectorAll('tr').length, 'une ligne par plante decouverte');
+      { const e2 = new FakeEl('div'); const at = (market) => { renderStats(e2, { ...s, market }); return e2.textContent; };
+        ok(!at({ status: 'locked' }).includes(T.statDelivered) && !at(undefined).includes(T.tabMarket), lang + ' statistiques : rien du marche tant qu il est verrouille');
+        ok(at({ status: 'closed', can_open: false }).includes(T.statDelivered) && !/undefined|NaN/.test(e2.textContent), lang + ' statistiques : section du marche des le deblocage');
+        const open = at({ status: 'open', stats: { delivered: 3, earned: 99, vip_seen: 1, streak: 2, best_streak: 4 }, rep: { level: 1 } }); ok([T.statDelivered, T.statEarned, T.statVip, T.statStreak, T.statBest].every((x) => open.includes(x)), lang + ' statistiques : tous les compteurs du marche');
+        const err = console.error; console.error = () => {}; renderStats(e2, { ...s, stats: undefined }); console.error = err; eq(T.statUnavailable, e2.textContent, lang + ' statistiques : message plutot qu un onglet vide'); }
       const first = el.children[0]; renderStats(el, s); ok(el.children[0] === first, 'rien de redessine sans changement'); s.money += 5; renderStats(el, s); ok(el.children[0] !== first, 'redessine si changement');
       s.stats.plants.clover.income = 1234; renderStats(el, s); ok(el.querySelectorAll('.stat-fill').length >= 1, 'barre affichee');
     }
@@ -290,7 +295,7 @@ const attrs = (r) => { let o = ''; const w = (n) => { for (const [k, v] of Objec
     eq(1, root1.querySelectorAll('svg').length, `${lang} : un client SVG`);
     const deliver = root1.querySelectorAll('.bubble-foot')[0].querySelectorAll('button')[0];
     ok(deliver.disabled === false, `${lang} : DELIVER actif`); deliver.dispatch('click'); ok(calls.includes('deliver'), `${lang} : clic deliver`); ok(deliver.disabled === true, `${lang} : anti double clic`); mod.renderMarket(root1, { ...baseS, market: openM(cust('rich', true)) }, acts); ok(root1.querySelectorAll('.bubble-foot')[0].querySelectorAll('button')[0].disabled === false, `${lang} : bouton reconstruit apres la requete (can_deliver frais)`);
-    ok(/Statist|Statistics/.test(root1.textContent), `${lang} : stats`);
+    eq(0, root1.querySelectorAll('.market-stats').length, `${lang} : statistiques du marche dans l'onglet Statistiques`); ok(!root1.textContent.includes(T.statDelivered), `${lang} : pas de compteurs dans le marche`);
     eq(1, root1.querySelectorAll('.market-mastery').length, `${lang} : section Mastery distincte`);
     eq(2, root1.querySelectorAll('.locked').length, `${lang} : entrees verrouillees (amelioration + mastery)`);
     ok(!/market_generous|mastery_price/.test(root1.textContent), `${lang} : id interne jamais affiche`);
@@ -344,6 +349,11 @@ const attrs = (r) => { let o = ''; const w = (n) => { for (const [k, v] of Objec
   ok(/Lv\. 4\/5 \+2 Mastery/.test(shopEl.textContent), 'shop : Lv. 4/5 +2 Mastery : ' + shopEl.textContent.slice(0, 100));
   ok(shopEl.querySelectorAll('.has-mastery').length === 1, 'shop : carte marquee Mastery');
   shopMod.renderShop(shopEl, { ...baseS, max_count: 1000, locked_upgrades: 0, upgrades: { clover_speed: up(1, 0) } }, { buyUpgrade() {} });
+  { // sections Jardin et Jardinier separees, Jardin d'abord meme si le catalogue les melange
+    const g = (kind) => ({ ...up(0, 0), effect_type: 'x', target: { kind, id: null, plant_id: null, plant_name: null }, unit: 'auto', current: 0, next: 1 });
+    const el2 = new FakeEl('div'); const m2 = await imp('public/js/ui/shop.js', '?groups=1'); m2.renderShop(el2, { ...baseS, max_count: 1000, locked_upgrades: 0, upgrades: { gardener: g('gardener'), wilt_time: g('garden') } }, { buyUpgrade() {} });
+    const ttl = el2.querySelectorAll('summary').map((x) => x.textContent); eq(['Garden', 'Gardener'], ttl.slice(-2), 'sections Jardin puis Jardinier'); ok(/By hand -> Automatic/.test(el2.textContent), 'effet du nettoyage');
+  }
   ok(!/Mastery/.test(shopEl.textContent) && shopEl.querySelectorAll('.has-mastery').length === 0, 'shop : sans Mastery, aucune marque');
   // en-tete
   const hdr = await imp('public/js/ui/header.js', '?v11'); const hEl = new FakeEl('div');

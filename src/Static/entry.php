@@ -12,6 +12,7 @@ require __DIR__ . '/../bootstrap.php';
 require_once __DIR__ . '/SaveStringStore.php';
 
 use Game\Locale;
+use Game\SaveException;
 use Http\ApiHandler;
 use Http\Boot;
 use StaticBuild\SaveStringStore;
@@ -54,7 +55,12 @@ try {
     }
     $cat = Boot::catalog();
     $store = new SaveStringStore($game);
-    $r = ApiHandler::handle($method, $lang, $cat, $ctype, (string)strlen($raw), $raw, $store, $now);
+    try {
+        $r = ApiHandler::handle($method, $lang, $cat, $ctype, (string)strlen($raw), $raw, $store, $now);
+    } catch (SaveException) {
+        // la partie vient d'une version plus récente : on la rend intacte, la page doit être rechargée
+        mg_emit(409, ['ok' => false, 'error' => 'outdated', 'message' => StateView::message('outdated', $lang)], $game);
+    }
     mg_emit($r['status'], $r['body'], $store->code());
 } catch (Throwable $t) {
     error_log('entry.php: ' . $t::class . ': ' . $t->getMessage());

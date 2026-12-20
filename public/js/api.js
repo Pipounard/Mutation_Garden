@@ -30,6 +30,7 @@ async function send(method, body) {
       data = null;
     }
     if (res.status === 403) fatalHandler(T.sessionExpired);
+    if (data?.error === 'outdated') fatalHandler(data.message);
     if (!data || typeof data !== 'object') {
       return { ok: false, error: 'server_error', message: T.badResponse, status: res.status };
     }

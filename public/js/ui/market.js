@@ -116,13 +116,6 @@ function stand(s, m, actions) {
   return wrap;
 }
 
-function statsBlock(m) {
-  const st = m.stats;
-  const row = (label, v) => h('div', { class: 'stat' }, h('dt', { text: label }), h('dd', { text: String(v) }));
-  return h('section', { class: 'market-stats' }, h('h3', { text: T.marketStats }),
-    h('dl', {}, row(T.statDelivered, st.delivered), row(T.statEarned, st.earned), row(T.statVip, st.vip_seen), row(T.statStreak, st.streak), row(T.statBest, st.best_streak)));
-}
-
 function upgradeCard(u, mastery, actions) {
   if (u.locked) {
     return h('div', { class: 'row market-up locked', dataset: { id: u.id } }, h('span', { class: 'label', text: T.marketUpLocked }), h('span', { class: 'muted', text: mastery ? T.masteryLocked : T.marketUpLockedHint }));
@@ -159,7 +152,7 @@ function renderOpen(root, s, actions) {
   const wallet = h('div', { class: 'wallet' },
     h('span', { class: 'tokens', text: `${currencyIcon(s, 'tokens')} ${T.marketTokens(m.tokens)}` }),
     h('span', { class: 'rep', text: m.rep.next_at_points === null ? T.marketRepMax(m.rep.level, m.rep.points) : T.marketRep(m.rep.level, m.rep.points, m.rep.next_at_points) }));
-  root.append(wallet, stand(s, m, actions), statsBlock(m), ...upgradesBlock(m, actions));
+  root.append(wallet, stand(s, m, actions), ...upgradesBlock(m, actions));
 }
 
 export function renderMarket(root, s, actions) {
