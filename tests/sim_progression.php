@@ -178,7 +178,7 @@ function runSim(array $cat, int $seed, float $horizon): array {
                     foreach ($planned as $pid) {
                         if (!isset($s->discovered[$pid])) { continue; }
                         if ($cat['plants'][$pid]['seed_free'] || ($s->seeds[$pid] ?? 0) > 0) { $choice = $pid; break; }
-                        $price = (int)$cat['plants'][$pid]['seed_price'];
+                        $price = (int)Rules::seedPrice($cat, $s, $pid);
                         if ($open($pid) && $s->money >= $price && $price <= max(60, $s->money * 0.5)) {
                             $act(fn($x) => Engine::buySeed($x, $cat, $now, $pid, $rng));
                             if (($s->seeds[$pid] ?? 0) > 0) { $choice = $pid; break; }
@@ -186,7 +186,7 @@ function runSim(array $cat, int $seed, float $horizon): array {
                     }
                 } else {
                     $best = null; $bv = -1.0;
-                    if ($forced !== null && isset($s->discovered[$forced]) && ($cat["plants"][$forced]["seed_free"] || ($s->seeds[$forced] ?? 0) > 0 || ($open($forced) && $s->money >= (int)$cat["plants"][$forced]["seed_price"]))) { $best = $forced; $bv = 1e9; }
+                    if ($forced !== null && isset($s->discovered[$forced]) && ($cat["plants"][$forced]["seed_free"] || ($s->seeds[$forced] ?? 0) > 0 || ($open($forced) && $s->money >= (int)Rules::seedPrice($cat, $s, $forced)))) { $best = $forced; $bv = 1e9; }
                     foreach ($order as $pid) {
                         if (!isset($s->discovered[$pid])) { continue; }
                         $pd = $cat['plants'][$pid];
@@ -196,7 +196,7 @@ function runSim(array $cat, int $seed, float $horizon): array {
                         if (!$free && ($hold[$pid] ?? false)) { continue; }
                         $have = $s->seeds[$pid] ?? 0;
                         if (!$free && $have < 1) {
-                            $price = (int)$pd['seed_price'];
+                            $price = (int)Rules::seedPrice($cat, $s, $pid);
                             // achat de graine pour le remplissage : seulement si confortable
                             if (!$open($pid) || $s->money < $price * 1.5) { continue; }
                             $val *= 0.5;

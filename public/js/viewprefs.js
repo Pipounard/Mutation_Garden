@@ -19,3 +19,25 @@ export function saveView(v) {
     // ignoré : valable pour la page seulement
   }
 }
+
+// Barre de ressources : localStorage['jdm.resources.v1'] = {"shelf": bool, "compact": bool, "hide_empty": bool}.
+const RES_KEY = 'jdm.resources.v1';
+
+export function loadResourceView() {
+  const v = { shelf: true, compact: false, hide_empty: false };
+  try {
+    const data = JSON.parse(window.localStorage.getItem(RES_KEY));
+    for (const k of Object.keys(v)) if (typeof data?.[k] === 'boolean') v[k] = data[k];
+  } catch {
+    // stockage indisponible ou JSON invalide : défauts
+  }
+  return v;
+}
+
+export function saveResourceView(v) {
+  try {
+    window.localStorage.setItem(RES_KEY, JSON.stringify(v));
+  } catch {
+    // ignoré : valable pour la page seulement
+  }
+}

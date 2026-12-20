@@ -1,6 +1,7 @@
 import { h, clear } from './dom.js';
 import { collapsible } from './collapse.js';
 import { formatEffect, sellGain } from './format.js';
+import { canAfford, costLabel, openUpgradeDetail, refreshUpgradeDetail } from './upgrade-detail.js';
 import { T } from './i18n.js';
 import { loadView, saveView } from '../viewprefs.js';
 
@@ -121,18 +122,31 @@ function renderSell(s, actions) {
     const stock = s.plants[id] ?? 0;
     if (stock < 1) continue;
     present.add(id);
-    const max = Math.min(stock, 1000);
+    const max = stock;
     let r = sellRows.get(id);
     if (!r) {
       const range = h('input', { type: 'range', min: '1', max: String(max), step: '1', value: '1', class: 'slider' });
-      const out = h('span', { class: 'qty' });
+      const out = h('input', { type: 'number', min: '1', step: '1', value: '1', inputmode: 'numeric', class: 'qty' });
       const gain = h('span', { class: 'gain muted' });
       const label = h('span', { class: 'label' });
       const btn = h('button', { type: 'button', class: 'btn', text: T.sell, 'data-i18n': 'sell' });
       const all = h('button', { type: 'button', class: 'btn sell-all', text: T.sellAll, 'data-i18n': 'sellAll' });
       const row = h('div', { class: 'row sell-row' }, label, range, out, gain, h('span', { class: 'sell-btns' }, btn, all));
       r = { row, label, range, out, gain, btn, all, price: 0 };
-      range.addEventListener('input', () => updateSell(r));
+      range.addEventListener('input', () => {
+        updateSell(r);
+        r.out.value = r.range.value;
+      });
+      // saisie au clavier : le curseur suit ; un nombre vide ou hors limites est corrigé en quittant le champ
+      out.addEventListener('input', () => {
+        const n = Math.floor(Number(out.value));
+        if (n >= 1) {
+          r.range.value = String(Math.min(n, Number(r.range.max)));
+          updateSell(r);
+        }
+      });
+      out.addEventListener('change', () => { out.value = r.range.value; });
+      out.addEventListener('keydown', (e) => { if (e.key === 'Enter') out.blur(); });
       btn.addEventListener('click', () => actions.sell(id, Number(r.range.value)));
       all.addEventListener('click', () => actions.sellAll(id));
       sellRows.set(id, r);
@@ -140,6 +154,9 @@ function renderSell(s, actions) {
     const cur = Number(r.range.value);
     r.range.max = String(max);
     r.range.value = String(Math.max(1, Math.min(Number.isFinite(cur) ? cur : 1, max)));
+    r.out.setAttribute('max', String(max));
+    r.out.setAttribute('aria-label', T.sellQty(p.name));
+    if (document.activeElement !== r.out) r.out.value = r.range.value; // ne pas gêner la frappe
     r.price = p.sell_price;
     r.bonus = p.sell_bonus_pct ?? 0;
     r.label.textContent = T.sellLabel(p.name, p.sell_price_effective ?? p.sell_price, stock);
@@ -169,7 +186,6 @@ function renderSell(s, actions) {
 
 function updateSell(r) {
   const q = Number(r.range.value);
-  r.out.textContent = String(q);
   r.gain.textContent = T.gain(sellGain(r.price, q, r.bonus));
 }
 
@@ -214,14 +230,24 @@ function renderUpgrades(s, actions) {
     let c = g.cards.get(id);
     if (!c) {
       c = {
-        el: h('div', { class: 'row upgrade' }),
-        label: h('span', { class: 'label' }),
+        el: h('div', { class: 'row upgrade has-detail' }),
+        label: h('span', { class: 'label', role: 'button', tabindex: '0', 'aria-haspopup': 'dialog' }),
+        name: h('span', { class: 'up-name' }),
+        lv: h('span', { class: 'up-level' }),
         desc: h('span', { class: 'muted' }),
         effect: h('span', { class: 'effect' }),
         cost: h('span', { class: 'cost' }),
         btn: h('button', { type: 'button', class: 'btn', text: T.upgrade, 'data-i18n': 'upgrade' }),
       };
       c.btn.addEventListener('click', () => actions.buyUpgrade(id));
+      // toute la carte ouvre le détail ; au clavier, c'est le nom
+      c.el.addEventListener('click', (e) => { if (e.target !== c.btn) openUpgradeDetail(lastS, id, actions); });
+      c.label.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        openUpgradeDetail(lastS, id, actions);
+      });
+      c.label.append(c.name, c.lv);
       c.el.append(c.label, c.desc, c.effect, c.cost, c.btn);
       g.cards.set(id, c);
       g.body.append(c.el);
@@ -231,25 +257,36 @@ function renderUpgrades(s, actions) {
     let costText = locked ? (u.next_lock_kind === 'blueprint' ? T.nextLockedBlueprint : T.nextLocked) : T.max;
     let affordable = false;
     if (!maxed && !locked) {
-      const parts = [T.costMoney(u.next_cost.money)];
-      affordable = s.money >= u.next_cost.money;
-      for (const [p2, q] of Object.entries(u.next_cost.plants)) {
-        parts.push(`${q} ${s.plants_catalog[p2]?.name ?? p2}`);
-        if ((s.plants[p2] ?? 0) < q) affordable = false;
-      }
-      costText = parts.join(' + ');
+      affordable = canAfford(s, u.next_cost);
+      costText = costLabel(s, u.next_cost);
     }
     const bonus = u.bonus_levels ?? 0;
-    c.label.textContent = `${u.name} (${bonus > 0 ? T.levelMastery(u.level, u.max_level, bonus) : T.level(u.level, u.max_level)})`;
+    c.name.textContent = u.name;
+    c.lv.textContent = ` (${bonus > 0 ? T.levelMastery(u.level, u.max_level, bonus) : T.level(u.level, u.max_level)})`;
+    c.label.setAttribute('aria-label', T.upgradeDetails(u.name));
     c.el.classList.toggle('has-mastery', bonus > 0);
     c.desc.textContent = u.description;
     if (locked) c.effect.textContent = formatEffect(u.unit, u.current);
     else if (maxed) c.effect.textContent = T.effectMax(formatEffect(u.unit, u.current));
     else c.effect.textContent = T.effectNext(formatEffect(u.unit, u.current), formatEffect(u.unit, u.next));
     c.cost.textContent = costText;
+    // texte coupé par « … » : complet au survol
+    c.name.setAttribute('title', u.name);
+    for (const e of [c.desc, c.effect, c.cost]) e.setAttribute('title', e.textContent);
     c.btn.disabled = maxed || locked || !affordable;
     c.btn.classList.toggle('ready', !maxed && !locked && affordable);
   }
+  // même ordre que le catalogue, même pour une amélioration débloquée plus tard
+  const last = new Map();
+  for (const [id, , pid] of wanted) {
+    const g = groups.get(pid);
+    const { el } = g.cards.get(id);
+    const prev = last.get(pid) ?? null;
+    const at = prev ? prev.nextSibling : g.body.firstChild;
+    if (at !== el) g.body.insertBefore(el, at);
+    last.set(pid, el);
+  }
+  refreshUpgradeDetail(s);
   // cartes disparues du state (ne devrait pas arriver) : retirées
   for (const g of groups.values()) {
     for (const [id, c] of g.cards) {

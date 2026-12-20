@@ -49,9 +49,9 @@ if (en && fr) {
   eq('RESET', en.resetWord, 'mot reset'); eq('RESET', fr.resetWord, 'mot reset FR (identique)');
   eq('Withers in 00:01:00', en.withersIn('00:01:00'), 'withersIn EN'); eq('Fane dans 00:01:00', fr.withersIn('00:01:00'), 'withersIn FR');
   eq('Lv. 2/5', en.level(2, 5), 'level EN'); eq('Niv. 2/5', fr.level(2, 5), 'level FR');
-  eq('$ 5', en.money(5), 'money EN');
-  ok(/^5\s\$$/.test(fr.money(5)) && / /.test(fr.money(5)), 'money FR = "5 $" (espace insecable) : ' + JSON.stringify(fr.money(5)));
-  ok(/ :/.test(fr.count('Trèfle', 3)) || / :/.test(fr.count('Trèfle', 3)), 'count FR avec espace avant :');
+  eq('$5', en.costMoney(5), 'costMoney EN');
+  ok(/^5\s\$$/.test(fr.costMoney(5)) && / /.test(fr.costMoney(5)), 'costMoney FR = "5 $" (espace insecable) : ' + JSON.stringify(fr.costMoney(5)));
+  ok(/ :/.test(fr.resSummary(1, 2, 3)) || / :/.test(fr.resSummary(1, 2, 3)), 'resSummary FR avec espace avant :');
   // pas de HTML dans les textes (injection si textContent est contourne)
   for (const [lang, d] of [['en', en], ['fr', fr]]) for (const [k, v] of Object.entries(d)) { const s = typeof v === 'function' ? v(...Array(v.length).fill('x')) : v; ok(!/[<>]/.test(s.replace(/->/g, '')), `${lang}.${k} sans < >`); }
 }

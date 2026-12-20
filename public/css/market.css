@@ -5,9 +5,8 @@
 .market-closed { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 1rem; border: 2px dashed var(--border); background: var(--panel2); }
 .market-closed .bp-buy { flex: 1 1 14rem; }
 .wallet { display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: baseline; padding: .5rem .7rem; border: 2px solid var(--wood-hi); background: var(--wood-lo); }
-.wallet .tokens, .register-stats .tokens { font-weight: 700; color: var(--gold); }
-.wallet .rep, .register-stats .rep { color: var(--muted); font-size: .85rem; }
-.register-stats .tokens { font-size: 1.1rem; }
+.wallet .tokens { font-weight: 700; color: var(--gold); }
+.wallet .rep { color: var(--muted); font-size: .85rem; }
 
 .market-stand { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem; padding: .8rem; background: var(--wood); border: 2px solid var(--hard); box-shadow: 3px 3px 0 var(--hard); min-width: 0; }
 .market-empty { display: flex; align-items: center; gap: 1rem; min-width: 0; }

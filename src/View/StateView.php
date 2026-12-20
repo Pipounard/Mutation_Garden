@@ -150,6 +150,52 @@ final class StateView
         return $out;
     }
 
+    /**
+     * Tous les niveaux d'une amélioration visible (indice 0 = sans amélioration) : effet et coût.
+     * Dès le premier palier verrouillé, plus rien n'est révélé (ni effet, ni coût, ni plante).
+     * @return list<array<string,mixed>>
+     */
+    private static function levels(array $cat, GameState $s, string $id, int $level, int $max): array
+    {
+        $out = [];
+        $locked = false;
+        for ($n = 0; $n <= $max; $n++) {
+            $locked = $locked || ($n > $level && !Rules::levelUnlocked($cat, $s, $id, $n));
+            if ($locked) {
+                $out[] = ['locked' => true];
+                continue;
+            }
+            $hyp = $s->with(['upgrades' => array_merge($s->upgrades, [$id => $n])]);
+            $cost = $n === 0 ? null : Rules::upgradeCost($cat['upgrades'][$id], $n);
+            $out[] = [
+                'value' => Rules::effectValue($cat, $hyp, $id),
+                'cost' => $cost === null ? null : ['money' => $cost['money'], 'plants' => (object)$cost['plants']],
+            ];
+        }
+        return $out;
+    }
+
+    /** Monnaies déjà accessibles, lues dans l'état ; une monnaie pas encore débloquée n'est pas annoncée. @return list<array<string,mixed>> */
+    private static function currencies(GameState $s, array $cat, string $lang): array
+    {
+        $out = [];
+        foreach ($cat['currencies'] ?? [] as $id => $c) {
+            if ($c['visible'] === 'market_open' && !Market::isOpen($cat, $s)) {
+                continue;
+            }
+            $out[] = [
+                'id' => (string)$id,
+                'name' => Locale::text($c['name'], $lang),
+                'description' => Locale::text($c['description'], $lang),
+                'icon' => $c['icon'],
+                'tint' => $c['tint'],
+                'main' => $c['main'],
+                'amount' => $s->{$c['field']},
+            ];
+        }
+        return $out;
+    }
+
     /** Jardinier : null sans amélioration ; sinon niveau, jardin, case et zone calculée par le serveur. */
     private static function gardener(GameState $s, array $cat): ?array
     {
@@ -295,12 +341,15 @@ final class StateView
             if (isset($s->discovered[$id])) {
                 $pc[$id] = [
                     'name' => Locale::text($p['name'], $lang),
+                    'icon' => $p['icon'] ?? null,
+                    'tint' => $p['tint'] ?? null,
+                    'category' => isset($p['category']) ? ['id' => $p['category'], 'name' => Locale::text($cat['categories'][$p['category']], $lang)] : null,
                     'grow_seconds' => Rules::growSeconds($cat, $s, $id),
                     'base_grow_seconds' => $p['grow_seconds'],
                     'wilt_seconds' => Rules::wiltSeconds($cat, $s, $id),
                     'sell_price' => $p['sell_price'],
                     'seed_free' => $p['seed_free'],
-                    'seed_price' => Rules::seedShopOpen($cat, $s, (string)$id) ? $p['seed_price'] : null,
+                    'seed_price' => Rules::seedShopOpen($cat, $s, (string)$id) ? Rules::seedPrice($cat, $s, (string)$id) : null,
                     'seed_chance' => $p['seed_chance'],
                     'seed_chance_effective' => Rules::seedChancePct($cat, $s, $id),
                     'sell_bonus_pct' => Rules::sellBonusPct($cat, $s, $id),
@@ -366,11 +415,13 @@ final class StateView
                 'next_cost' => $next,
                 'next_locked' => $nextLocked,
                 'next_lock_kind' => $nextLocked ? Rules::levelLockKind($cat, $s, $id, $level + 1) : null,
+                'levels' => self::levels($cat, $s, $id, $level, $max),
             ];
         }
         return [
             'server_time' => $now,
             'money' => $s->money,
+            'currencies' => self::currencies($s, $cat, $lang),
             'grid' => ['size' => $s->gridSize, 'cells' => $gardens[0]['cells']],
             'grid_size' => $s->gridSize,
             'gardens' => $gardens,

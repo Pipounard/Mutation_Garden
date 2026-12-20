@@ -19,6 +19,15 @@ return [
         'requires' => [['type' => 'upgrade_level', 'upgrade' => 'clover_speed', 'min' => 2]],
         'cost' => ['plants' => ['clover' => 10], 'money' => 20],
     ],
+    'lucky_speed' => [
+        'name' => ['en' => 'Four-Leaf Clover Fertilizer', 'fr' => 'Engrais du trèfle à 4 feuilles'],
+        'description' => ['en' => 'Reduces Four-Leaf Clover growth time', 'fr' => 'Réduit le temps de pousse du trèfle à 4 feuilles'],
+        'effect' => ['type' => 'grow_time_pct', 'plant' => 'lucky_clover', 'per_level' => 10],
+        'max_level' => 5,
+        'min_grow_seconds' => 90,
+        'requires' => [['type' => 'discovered', 'plant' => 'lucky_clover']],
+        'cost' => ['plants' => ['lucky_clover' => 1], 'money' => 40],
+    ],
     'lucky_price' => [
         'name' => ['en' => 'Four-Leaf Clover Price', 'fr' => 'Prix du trèfle à 4 feuilles'],
         'description' => ['en' => 'Increases the sell price of Four-Leaf Clover', 'fr' => 'Augmente le prix de vente du trèfle à 4 feuilles'],
@@ -29,15 +38,6 @@ return [
             ['type' => 'upgrade_level', 'upgrade' => 'lucky_speed', 'min' => 2],
         ],
         'cost' => ['plants' => ['lucky_clover' => 1], 'money' => 25],
-    ],
-    'lucky_speed' => [
-        'name' => ['en' => 'Four-Leaf Clover Fertilizer', 'fr' => 'Engrais du trèfle à 4 feuilles'],
-        'description' => ['en' => 'Reduces Four-Leaf Clover growth time', 'fr' => 'Réduit le temps de pousse du trèfle à 4 feuilles'],
-        'effect' => ['type' => 'grow_time_pct', 'plant' => 'lucky_clover', 'per_level' => 10],
-        'max_level' => 5,
-        'min_grow_seconds' => 90,
-        'requires' => [['type' => 'discovered', 'plant' => 'lucky_clover']],
-        'cost' => ['plants' => ['lucky_clover' => 1], 'money' => 40],
     ],
     'lucky_mutation' => [
         'name' => ['en' => 'Mutation Chance', 'fr' => 'Chance de mutation'],
@@ -175,7 +175,7 @@ return [
     // Le 5x5 ne peut pas attendre la découverte du lotus : la recette du lotus exige une grille 5x5.
     'grid_size' => [
         'name' => ['en' => 'Garden Size', 'fr' => 'Taille du jardin'],
-        'description' => ['en' => 'Expands every garden to 4x4, then 5x5', 'fr' => 'Agrandit chaque jardin en 4x4, puis 5x5'],
+        'description' => ['en' => 'Increases the garden size', 'fr' => 'Augmente la taille du jardin'],
         'effect' => ['type' => 'grid_size', 'per_level' => 1],
         'max_level' => 2,
         'requires' => [['type' => 'discovered', 'plant' => 'sunflower']],
@@ -225,14 +225,6 @@ return [
         'max_level' => 1,
         'requires' => [['type' => 'discovered', 'plant' => 'golden_orchid']],
         'cost' => ['plants' => ['golden_orchid' => 3], 'money' => 50000],
-    ],
-    'lotus_shop' => [
-        'name' => ['en' => 'Celestial Lotus Seed Sale', 'fr' => 'Vente de graines de lotus céleste'],
-        'description' => ['en' => 'Lets you buy Celestial Lotus seeds in the shop', 'fr' => 'Permet d\'acheter des graines de lotus céleste dans la boutique'],
-        'effect' => ['type' => 'seed_shop', 'plant' => 'celestial_lotus', 'per_level' => 1],
-        'max_level' => 1,
-        'requires' => [['type' => 'discovered', 'plant' => 'celestial_lotus']],
-        'cost' => ['plants' => ['celestial_lotus' => 2], 'money' => 150000],
     ],
     // Jardinier : récolte et replante automatiquement autour de lui (1, 5 puis 9 cases). Un seul par partie.
     'gardener' => [
@@ -291,6 +283,15 @@ return [
         ],
         'cost' => ['plants' => ['celestial_lotus' => 1], 'money' => 30000],
     ],
+    'lotus_mutation' => [
+        'name' => ['en' => 'Celestial Lotus Mutation Chance', 'fr' => 'Chance de mutation du lotus céleste'],
+        'description' => ['en' => 'Increases the chance of mutating into Celestial Lotus', 'fr' => 'Augmente la chance de mutation en lotus céleste'],
+        'effect' => ['type' => 'mutation_chance_bp', 'recipe' => 'celestial_alignment', 'per_level' => 100],
+        'max_level' => 5,
+        'max_bp' => 1000,
+        'requires' => [['type' => 'discovered', 'plant' => 'celestial_lotus']],
+        'cost' => ['plants' => ['celestial_lotus' => 1], 'money' => 50000],
+    ],
     'lotus_seed' => [
         'name' => ['en' => 'Celestial Lotus Seed Chance', 'fr' => 'Chance de graine du lotus céleste'],
         'description' => ['en' => 'Increases the chance of getting a Celestial Lotus seed', 'fr' => 'Augmente la chance d\'obtenir une graine de lotus céleste'],
@@ -300,13 +301,12 @@ return [
         'requires' => [['type' => 'discovered', 'plant' => 'celestial_lotus']],
         'cost' => ['plants' => ['celestial_lotus' => 1], 'money' => 40000],
     ],
-    'lotus_mutation' => [
-        'name' => ['en' => 'Celestial Lotus Mutation Chance', 'fr' => 'Chance de mutation du lotus céleste'],
-        'description' => ['en' => 'Increases the chance of mutating into Celestial Lotus', 'fr' => 'Augmente la chance de mutation en lotus céleste'],
-        'effect' => ['type' => 'mutation_chance_bp', 'recipe' => 'celestial_alignment', 'per_level' => 100],
-        'max_level' => 5,
-        'max_bp' => 1000,
+    'lotus_shop' => [
+        'name' => ['en' => 'Celestial Lotus Seed Sale', 'fr' => 'Vente de graines de lotus céleste'],
+        'description' => ['en' => 'Lets you buy Celestial Lotus seeds in the shop', 'fr' => 'Permet d\'acheter des graines de lotus céleste dans la boutique'],
+        'effect' => ['type' => 'seed_shop', 'plant' => 'celestial_lotus', 'per_level' => 1],
+        'max_level' => 1,
         'requires' => [['type' => 'discovered', 'plant' => 'celestial_lotus']],
-        'cost' => ['plants' => ['celestial_lotus' => 1], 'money' => 50000],
+        'cost' => ['plants' => ['celestial_lotus' => 2], 'money' => 150000],
     ],
 ];

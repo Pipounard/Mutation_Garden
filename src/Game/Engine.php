@@ -273,8 +273,8 @@ final class Engine
         if (!isset($s->discovered[$plantId])) {
             return self::fail($s, 'not_discovered');
         }
-        $p = $cat['plants'][$plantId];
-        if ($p['seed_free'] || $p['seed_price'] === null) {
+        $price = $cat['plants'][$plantId]['seed_free'] ? null : Rules::seedPrice($cat, $s, $plantId);
+        if ($price === null) {
             return self::fail($s, 'not_for_sale');
         }
         if (!Rules::seedShopOpen($cat, $s, $plantId)) {
@@ -283,7 +283,6 @@ final class Engine
         if (($s->seeds[$plantId] ?? 0) >= Rules::MAX_COUNT) {
             return self::fail($s, 'inventory_full');
         }
-        $price = (int)$p['seed_price'];
         if ($s->money < $price) {
             return self::fail($s, 'insufficient_funds');
         }

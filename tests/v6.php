@@ -219,7 +219,7 @@ test('v6 StateView : etats intermediaires (frontieres) et ordre du catalogue', f
     eq(['clover_speed'], $keys(['upgrades' => ['clover_speed' => 1]])); eq(6 + NEW6, $loc(['upgrades' => ['clover_speed' => 1]]));
     eq(['clover_speed', 'clover_price'], $keys(['upgrades' => ['clover_speed' => 2]])); eq(5 + NEW6, $loc(['upgrades' => ['clover_speed' => 2]]));
     eq(['clover_speed', 'lucky_speed', 'lucky_mutation', 'lucky_seed', 'seed_shop', 'wilt_time'], $keys(['discovered' => BOTH6]), 'ordre = ordre du fichier'); eq(1 + NEW6, $loc(['discovered' => BOTH6]));
-    eq(['clover_speed', 'lucky_price', 'lucky_speed', 'lucky_mutation', 'lucky_seed', 'seed_shop', 'wilt_time'], $keys(['discovered' => BOTH6, 'upgrades' => ['lucky_speed' => 2]]));
+    eq(['clover_speed', 'lucky_speed', 'lucky_price', 'lucky_mutation', 'lucky_seed', 'seed_shop', 'wilt_time'], $keys(['discovered' => BOTH6, 'upgrades' => ['lucky_speed' => 2]]));
     eq([...array_slice(array_keys($real6["upgrades"]), 0, 6), 'seed_shop', 'wilt_time'], $keys(['discovered' => BOTH6, 'upgrades' => ['clover_speed' => 2, 'lucky_speed' => 2]])); eq(NEW6 - 1, $loc(['discovered' => BOTH6, 'upgrades' => ['clover_speed' => 2, 'lucky_speed' => 2]]));
     $e = (array)\View\StateView::build(st6(['discovered' => BOTH6, 'upgrades' => ['lucky_speed' => 2]]), $real6, $T6)['upgrades'];
     eq('Four-Leaf Clover', $e['lucky_speed']['target']['plant_name']); eq(144, $e['lucky_speed']['current']); // 180 -> 144 au niveau 2
@@ -245,9 +245,9 @@ test('v6 StateView : partie v5 migree (achetee, prerequis non remplis) => visibl
 // ---------- GameState : version et migration ----------
 test('v6 GameState : VERSION 6, aller-retour, migration v4 et v5 inchangee', function () use ($real6, $T6) {
     ok(GameState::VERSION >= 8); eq(\Game\GameState::VERSION, GameState::new($real6, $T6)->toArray()['v']);
-    $s = st6(['money' => 777, 'plants' => ['clover' => 12, 'lucky_clover' => 4], 'seeds' => ['lucky_clover' => 3], 'discovered' => BOTH6, 'upgrades' => ['clover_speed' => 3, 'clover_price' => 3, 'lucky_price' => 2, 'lucky_speed' => 1]]);
+    $s = st6(['money' => 777, 'plants' => ['clover' => 12, 'lucky_clover' => 4], 'seeds' => ['lucky_clover' => 3], 'discovered' => BOTH6, 'upgrades' => ['clover_speed' => 3, 'clover_price' => 3, 'lucky_speed' => 1, 'lucky_price' => 2]]);
     $a = $s->toArray(); $b = GameState::fromArray($a, $real6, $T6)->toArray(); eq($a, $b, 'aller-retour stable');
-    eq(\Game\GameState::VERSION, $b['v']); eq(['clover_speed' => 3, 'clover_price' => 3, 'lucky_price' => 2, 'lucky_speed' => 1, 'lucky_mutation' => 0, 'lucky_seed' => 0], array_slice($b['upgrades'], 0, 6, true));
+    eq(\Game\GameState::VERSION, $b['v']); eq(['clover_speed' => 3, 'clover_price' => 3, 'lucky_speed' => 1, 'lucky_price' => 2, 'lucky_mutation' => 0, 'lucky_seed' => 0], array_slice($b['upgrades'], 0, 6, true));
     eq(777, $b['money']); eq(3, $b['seeds']['lucky_clover']);
     // v4 : migre en v5 sans perte ; les nouvelles cles requires n'ajoutent rien d'etat
     $v4 = legacy5($a); $v4['v'] = 4; unset($v4['upgrades']['lucky_seed'], $v4['upgrades']['lucky_mutation']);

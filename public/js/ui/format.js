@@ -24,6 +24,22 @@ export function formatEffect(unit, value) {
   return T.fmtPct(v);
 }
 
+// Nombre avec séparateurs de milliers.
+export function formatNum(n) {
+  const [int, dec] = String(Math.round(Number(n) * 100) / 100).split('.');
+  return T.numFull(int, dec);
+}
+
+// Écriture courte : 9 999, puis 12,3 k, 4,56 M… Arrondie vers le bas, pour ne jamais annoncer trop.
+export function formatShort(n) {
+  const v = Number(n);
+  if (v < 10000) return formatNum(v);
+  const e = Math.min(4, Math.floor((String(Math.floor(v)).length - 1) / 3));
+  const x = v / 1000 ** e;
+  const pow = x >= 100 ? 1 : x >= 10 ? 10 : 100;
+  return T.numShort(formatNum(Math.floor(x * pow + 1e-6) / pow), e);
+}
+
 // Gain de vente indicatif : même formule entière que le serveur.
 export function sellGain(base, qty, bonusPct) {
   return Math.floor((base * qty * (100 + bonusPct) + 50) / 100);

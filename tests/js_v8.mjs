@@ -44,6 +44,10 @@ const sec = (el, id) => secs(el).find((d) => d.dataset.section === id);
   const cards = sh.el.querySelectorAll('.seed-card');
   const st = structuredClone(EN.seeds); st.plants.lucky_clover = 2500; st.plants.clover = 3; const sa = await freshShop(); sa.render(st);
   const alls = sa.el.querySelectorAll('.sell-all'); eq(2, alls.length, 'un bouton Sell all par plante en stock'); eq('Sell all', alls[1].textContent, 'libelle Sell all');
+  const ro = sa.el.querySelectorAll('.sell-row')[1]; const q = ro.querySelector('.qty'); const sl = ro.querySelector('.slider');
+  q.value = '1500'; q.dispatch('input'); eq('1500', sl.value, 'saisie => curseur'); ok(/60000/.test(ro.querySelector('.gain').textContent), 'gain suit la saisie');
+  q.value = '99999'; q.dispatch('input'); q.dispatch('change'); eq('2500', q.value, 'borne au stock'); q.value = ''; q.dispatch('input'); q.dispatch('change'); eq('2500', q.value, 'vide => derniere valeur');
+  sl.value = '7'; sl.dispatch('input'); eq('7', q.value, 'curseur => saisie');
   ok(/100000/.test(alls[1].getAttribute('title')), 'gain total annonce'); alls[1].dispatch('click'); eq(['all:lucky_clover'], sa.calls, 'clic => sellAll(lucky_clover)');
   eq(1, cards.length, 'une seule carte : lucky_clover (decouverte, non gratuite)');
   ok(!/Sunflower|Moon Lily|Golden Orchid/.test(sh.el.textContent), 'aucune plante non decouverte dans le shop');
@@ -54,6 +58,20 @@ const sec = (el, id) => secs(el).find((d) => d.dataset.section === id);
   const f = await freshShop(); f.render(EN.seeds_full); ok(f.el.querySelector('.seed-card').querySelector('button').disabled === true, 'stock max => desactive');
   const n = await freshShop(); n.render(EN.fresh); eq(0, n.el.querySelectorAll('.seed-card').length, 'partie neuve : aucune carte');
   ok(!/innerHTML/.test(src('public/js/ui/shop.js')), 'shop.js sans innerHTML');
+}
+
+// ---------- detail d'une amelioration ----------
+{
+  const sh = await freshShop(); sh.render(EN.partial);
+  document.body ??= document.createElement('body');
+  const card = upCards(sh.el).find((c) => /Clover Price/.test(c.textContent)); const u = EN.partial.upgrades.clover_price;
+  card.dispatch('click', { target: card.querySelector('.btn') }); eq(null, document.body.querySelector('.upgrade-dialog') ?? null, 'le bouton Upgrade n ouvre pas le detail');
+  card.dispatch('click', { target: card }); const d = document.body.querySelector('.upgrade-dialog'); ok(!!d, 'clic sur la carte => detail');
+  const rows = d.querySelectorAll('.updet-row'); eq(u.max_level + 1, rows.length, 'depart + tous les niveaux');
+  eq(1, d.querySelectorAll('.current').length, 'un niveau actuel'); ok(rows[u.level].classList.contains('current'), 'bon niveau actuel'); eq(u.max_level - u.level, d.querySelectorAll('.todo').length, 'niveaux non possedes assombris'); eq(u.level, d.querySelectorAll('.owned').length, 'niveaux possedes');
+  ok(rows[u.max_level].textContent.includes('$' + u.levels[u.max_level].cost.money), 'cout du dernier niveau');
+  sh.render(EN.allmax); ok(d.querySelectorAll('.updet-row').at(-1).classList.contains('current'), 'la fenetre suit l etat'); ok(d.querySelector('.updet-buy').disabled === true, 'max : achat coupe');
+  d.querySelector('.updet-close').dispatch('click');
 }
 
 // ---------- barre d'affichage v9 : Show Maxed / Hide Maxed ----------

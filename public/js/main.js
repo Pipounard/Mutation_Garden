@@ -1,6 +1,6 @@
 import { act, fetchState, isBusy, onFatal } from './api.js';
 import { getState, setState, subscribe } from './store.js';
-import { renderHeader } from './ui/header.js';
+import { renderHeader, skipNextGains } from './ui/header.js';
 import { initGarden, renderGarden, resetDragging } from './ui/garden.js';
 import { initMenu } from './ui/menu.js';
 import { renderShop } from './ui/shop.js';
@@ -42,6 +42,13 @@ async function run(promise) {
   return r;
 }
 
+/** L'état reçu remplace la partie : la barre de ressources n'annonce pas la différence comme un gain. */
+async function runNewGame(promise) {
+  const r = await promise;
+  if (r.ok) skipNextGains();
+  return run(r);
+}
+
 const actions = {
   plant: (seed, cell, garden = 0) => run(act('plant', garden > 0 ? { seed, cell, garden } : { seed, cell })),
   harvest: (cell, garden = 0) => run(act('harvest', garden > 0 ? { cell, garden } : { cell })),
@@ -81,14 +88,15 @@ const actions = {
   },
   refresh: () => run(fetchState()),
   exportSave: () => run(act('export')),
-  importSave: (data) => run(act('import', { data })),
-  reset: () => run(act('reset', { confirm: true })),
+  importSave: (data) => runNewGame(act('import', { data })),
+  reset: () => runNewGame(act('reset', { confirm: true })),
 };
 
 function syncMarketTab(s) {
   const tab = $('tab-market');
   if (!tab) return;
   const locked = (s.market?.status ?? 'locked') === 'locked';
+  tab.hidden = locked; // affiché seulement une fois l'orchidée dorée découverte
   tab.disabled = locked;
   tab.setAttribute('aria-disabled', String(locked));
   if (locked && tab.getAttribute('aria-selected') === 'true') $('tab-shop').click();

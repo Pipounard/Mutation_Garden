@@ -12,7 +12,7 @@ final class Rules
     public const MAX_GRID_SIZE = 8;
     public const MUTATION_INTERVAL = 60;
     public const MAX_MUTATION_STEPS = 360;
-    public const MAX_QTY = 1000;
+    public const MAX_QTY = 1_000_000; // tout le stock possible en une vente
     public const MAX_COUNT = 1000000;
     public const MAX_MONEY = 1000000000000;
     public const MAX_TOKENS = 1000000000;
@@ -27,6 +27,8 @@ final class Rules
     public const CFG_REPLANT = 2;
     public const CFG_DEFAULT = 3;
     public const REQUIRE_TYPES = ['discovered', 'upgrade_level'];
+    /** Couleurs d'identité des ressources : variables --tint-* de public/css/themes.css. */
+    public const TINTS = ['leaf', 'mint', 'sun', 'gold', 'ember', 'rose', 'violet', 'moon', 'teal', 'sand'];
     public const MAX_REQUIRES = 8;
     private const PATTERN_KINDS = ['sandwich', 'offsets'];
     private const EFFECT_TARGET = [
@@ -106,6 +108,17 @@ final class Rules
         $base = (int)$cat['plants'][$plantId]['sell_price'];
         $bonus = self::sellBonusPct($cat, $s, $plantId);
         return min(self::MAX_MONEY, intdiv($base * $qty * (100 + $bonus) + 50, 100));
+    }
+
+    /** Prix d'une graine : fixe (seed_price) ou % du prix de vente actuel, bonus compris (seed_price_pct). Null si gratuite. */
+    public static function seedPrice(array $cat, GameState $s, string $plantId): ?int
+    {
+        $p = $cat['plants'][$plantId];
+        if (!isset($p['seed_price_pct'])) {
+            return $p['seed_price'] ?? null;
+        }
+        $full = (int)$p['sell_price'] * (100 + self::sellBonusPct($cat, $s, $plantId)) * (int)$p['seed_price_pct'];
+        return max(1, intdiv($full + 5000, 10000));
     }
 
     public static function mutationChanceBp(array $cat, GameState $s, string $recipeId): int
@@ -671,7 +684,11 @@ final class Rules
                 $bad("plante $id: booléens");
             }
             $sp = $p['seed_price'] ?? null;
-            if (!array_key_exists('seed_price', $p) || ($p['seed_free'] === true) !== ($sp === null)
+            if (array_key_exists('seed_price_pct', $p)) {
+                if ($p['seed_free'] || array_key_exists('seed_price', $p) || !$posInt($p['seed_price_pct']) || $p['seed_price_pct'] > 1000) {
+                    $bad("plante $id: seed_price_pct");
+                }
+            } elseif (!array_key_exists('seed_price', $p) || ($p['seed_free'] === true) !== ($sp === null)
                 || ($sp !== null && !($posInt($sp) && $sp <= 1000000000 && $sp > $p['sell_price']))) {
                 $bad("plante $id: seed_price");
             }
@@ -893,6 +910,41 @@ final class Rules
             }
         }
         self::validateMarket($cat, $bad);
+        self::validateResources($cat, $bad);
+    }
+
+    /** Présentation des ressources : icône, couleur et catégorie des plantes (facultatives), registre des monnaies. */
+    private static function validateResources(array $cat, callable $bad): void
+    {
+        $icon = static fn(mixed $v): bool => is_string($v) && preg_match('/\A\S{1,4}\z/u', $v) === 1;
+        $categories = $cat['categories'] ?? [];
+        foreach ($categories as $id => $name) {
+            if (preg_match(self::ID_REGEX, (string)$id) !== 1 || !self::validText($name, 60)) {
+                $bad("catégorie $id");
+            }
+        }
+        foreach ($cat['plants'] as $id => $p) {
+            if ((isset($p['icon']) && !$icon($p['icon'])) || (isset($p['tint']) && !in_array($p['tint'], self::TINTS, true))
+                || (isset($p['category']) && !isset($categories[$p['category']]))) {
+                $bad("plante $id: icon, tint ou category");
+            }
+        }
+        if (!isset($cat['currencies'])) {
+            return;
+        }
+        $main = 0;
+        foreach ($cat['currencies'] as $id => $c) {
+            if (preg_match(self::ID_REGEX, (string)$id) !== 1 || !self::validText($c['name'] ?? null, 60) || !self::validText($c['description'] ?? null, 200)
+                || !$icon($c['icon'] ?? null) || !in_array($c['tint'] ?? null, self::TINTS, true) || !is_bool($c['main'] ?? null)
+                || !is_string($c['field'] ?? null) || !property_exists(GameState::class, $c['field'])
+                || !in_array($c['visible'] ?? null, ['always', 'market_open'], true)) {
+                $bad("monnaie $id");
+            }
+            $main += $c['main'] ? 1 : 0;
+        }
+        if ($main !== 1) {
+            $bad('monnaies: une seule monnaie principale');
+        }
     }
 
     /** Catalogue du Golden Market (optionnel : absent => pas de marché). */

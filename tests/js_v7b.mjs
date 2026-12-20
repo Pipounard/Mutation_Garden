@@ -166,11 +166,11 @@ const attrs = (r) => { let o = ''; const w = (n) => { for (const [k, v] of Objec
       ok(!/Four-Leaf|Trèfle à 4/.test(shopEl.textContent), 'FR : aucun spoiler dans le shop neuf');
     }
     initGarden(gardenEl, acts); store2.setState(sc.garden); renderGarden(sc.garden); renderHeader(headEl, sc.garden);
-    const g = gardenEl.textContent + attrs(gardenEl);
+    const g = gardenEl.textContent + attrs(gardenEl); const headLabels = () => headEl.querySelectorAll('.res-item').map((e) => e.getAttribute('aria-label'));
     ok(lang === 'fr' ? /Jardin/.test(g) && /Graines/.test(g) && !/hance de graine/.test(g) && /Trèfle à 4 feuilles\s:\s3/.test(g) && /Fanée/.test(g) && /Fane dans \d{2}:\d{2}:\d{2}/.test(g) : /Garden/.test(g) && /Seeds/.test(g) && !/eed chance/i.test(g) && /Four-Leaf Clover: 3/.test(g) && /Withered/.test(g) && /Withers in/.test(g), `${lang} jardin : textes : ${g.slice(0, 200)}`);
     ok(!other.test(g), `${lang} jardin : aucun melange : ${(g.match(other) || [])[0]}`);
-    if (lang === 'fr') { ok(/mûre|fanée/.test(g) && /Case vide/.test(g), 'FR : aria-labels des cases'); ok(/Trèfle à 4 feuilles/.test(g), 'FR : nom 2e plante'); eq('120 $', headEl.textContent.match(/\d+\s\$/)?.[0]?.replace(/ /g, ' '), 'FR : en-tete argent'); ok(/Trèfle : 4/.test(headEl.textContent.replace(/ /g, ' ')), 'FR : compteur plantes'); }
-    else { ok(/\$ 120/.test(headEl.textContent), 'EN : en-tete argent'); }
+    if (lang === 'fr') { ok(/mûre|fanée/.test(g) && /Case vide/.test(g), 'FR : aria-labels des cases'); ok(/Trèfle à 4 feuilles/.test(g), 'FR : nom 2e plante'); ok(headLabels().includes('Dollars: 120'), 'FR : en-tete argent : ' + headLabels()); ok(headLabels().includes('Trèfle: 4') && /Réserve/.test(headEl.textContent), 'FR : compteur plantes'); }
+    else { ok(headLabels().includes('Dollars: 120') && /Stock/.test(headEl.textContent), 'EN : en-tete argent'); }
     // stabilite apres plusieurs rendus : pas de duplication
     const n = gardenEl.querySelectorAll('.cell').length; renderGarden(sc.garden); eq(n, gardenEl.querySelectorAll('.cell').length, 'pas de cellules dupliquees');
   }
@@ -328,13 +328,52 @@ const attrs = (r) => { let o = ''; const w = (n) => { for (const [k, v] of Objec
   ok(!/Mastery/.test(shopEl.textContent) && shopEl.querySelectorAll('.has-mastery').length === 0, 'shop : sans Mastery, aucune marque');
   // en-tete
   const hdr = await imp('public/js/ui/header.js', '?v11'); const hEl = new FakeEl('div');
-  hdr.renderHeader(hEl, { ...baseS, market: openM(null) }); ok(/42 Golden Tokens/.test(hEl.textContent) && /Rep\. 1/.test(hEl.textContent), 'en-tete : jetons et reputation');
-  hdr.renderHeader(hEl, { ...baseS, market: { status: 'closed' } }); ok(!/Tokens/.test(hEl.textContent), 'en-tete : rien si ferme');
+  const cash = { id: 'money', name: 'Dollars', description: 'd', icon: '$', tint: 'gold', main: true, amount: 120 };
+  const tok = { id: 'tokens', name: 'Golden Tokens', description: 'd', icon: '◈', tint: 'sun', main: false, amount: 42 };
+  hdr.renderHeader(hEl, { ...baseS, currencies: [cash, tok], market: openM(null) }); ok(/42Golden Tokens/.test(hEl.textContent) && /Rep\. 1/.test(hEl.textContent), 'en-tete : jetons et reputation');
+  hdr.renderHeader(hEl, { ...baseS, currencies: [cash], market: { status: 'closed' } }); ok(!/Tokens|Rep\./.test(hEl.textContent), 'en-tete : rien si ferme');
+  { // ecriture des nombres
+    const { formatNum, formatShort } = await imp('public/js/ui/format.js'); const i18 = await imp('public/js/ui/i18n.js');
+    for (const [v, full, short] of [[0, '0', '0'], [9999, '9,999', '9,999'], [10000, '10,000', '10k'], [12399, '12,399', '12.3k'], [999999, '999,999', '999k'], [1000000, '1,000,000', '1M'], [4567890, '4,567,890', '4.56M'], [1e9, '1,000,000,000', '1B'], [5e15, '5,000,000,000,000,000', '5,000T'], [2.5, '2.5', '2.5']]) { eq(full, formatNum(v), 'formatNum ' + v); eq(short, formatShort(v), 'formatShort ' + v); }
+    i18.setLang('fr'); eq('1 234 567', formatNum(1234567).replace(/\u00a0/g, ' '), 'FR milliers'); eq('1,23 M', formatShort(1234567).replace(/\u00a0/g, ' '), 'FR court'); i18.setLang('en');
+  }
+  // barre de ressources : pilotee par les donnees, sans maximum
+  {
+    const el = new FakeEl('div'); const key = 'jdm.resources.v1'; const mem = {};
+    globalThis.window = { localStorage: { getItem: (k) => mem[k] ?? null, setItem(k, v) { mem[k] = v; } } };
+    const N = 100; const ids = Array.from({ length: N }, (_, i) => 'p' + i);
+    const mk = (n, extra = {}) => ({ plants_catalog: Object.fromEntries([...ids.map((id, i) => [id, { name: 'Plant ' + i, icon: '✦', tint: 'teal', discovered: true, sell_price: 2, sell_bonus_pct: 0, category: { id: 'c' + (i % 3), name: 'Cat ' + (i % 3) } }]), ['hid', { name: '???', discovered: false }]]),
+      plants: Object.fromEntries(ids.map((id, i) => [id, i === 0 ? n : i % 2])), seeds: {}, market: { status: 'locked' },
+      currencies: Array.from({ length: 12 }, (_, i) => ({ id: 'm' + i, name: 'Coin ' + i, description: 'About ' + i, icon: '¤', tint: 'rose', main: i === 0, amount: 1234567 })), ...extra });
+    const q = (s) => el.querySelectorAll(s);
+    const shelf = () => q('.res-shelf')[0].children;
+    hdr.renderHeader(el, mk(5));
+    eq(N, shelf().length, 'barre : 100 plantes affichees'); ok(!/\?\?\?/.test(el.textContent), 'barre : plante non decouverte absente');
+    eq(1, q('.res-main')[0].children.length, 'barre : une monnaie principale'); eq(11, q('.res-currencies')[0].children.length, 'barre : 11 autres monnaies');
+    ok(/1,234,567/.test(q('.res-main')[0].textContent) && /1\.23M/.test(q('.res-currencies')[0].textContent), 'barre : nombre entier en principal, court ailleurs');
+    eq(0, q('.res-gain').length, 'barre : aucun gain au premier affichage');
+    const tile = shelf()[0];
+    hdr.renderHeader(el, mk(10)); ok(shelf()[0] === tile, 'barre : tuile conservee'); eq(1, q('.res-gain').length, 'barre : un seul gain'); ok(/\+5/.test(tile.textContent), 'barre : +5');
+    hdr.renderHeader(el, mk(13)); eq(1, q('.res-gain').length, 'barre : gains regroupes'); ok(/\+8/.test(tile.textContent), 'barre : +8 cumule');
+    hdr.renderHeader(el, mk(2)); ok(/ down/.test(tile.className) && !/ up/.test(tile.className), 'barre : baisse sans gain');
+    hdr.skipNextGains(); hdr.renderHeader(el, mk(9000)); ok(!/\+8,998|\+9/.test(tile.textContent), 'barre : import sans faux gain');
+    const extra = mk(9000); extra.plants_catalog.zz = { name: 'Newcomer', discovered: true, sell_price: 1, sell_bonus_pct: 0 }; extra.plants.zz = 1;
+    hdr.renderHeader(el, extra); ok(q('.is-new').length === 1 && /Newcomer/.test(q('.is-new')[0].textContent), 'barre : nouvelle ressource signalee, meme sans icone ni categorie');
+    const [more, toggle, panel, hide] = [q('.res-more')[0], q('.res-toggle')[0], q('.res-panel')[0], q('.maxed-box')[0]];
+    ok(panel.hidden, 'inventaire ferme au depart'); more.listeners.click(); eq(false, panel.hidden, 'inventaire ouvert');
+    eq(N + 1, panel.querySelectorAll('.res-card').length, 'inventaire : toutes les plantes'); eq(4, q('.res-chip').length, 'inventaire : Toutes + 3 categories');
+    q('.res-chip')[1].listeners.click(); eq(34, panel.querySelectorAll('.res-card').length, 'inventaire : filtre par categorie'); q('.res-chip')[0].listeners.click();
+    const s = q('.res-search')[0]; s.value = 'plant 99'; s.listeners.input(); eq(1, panel.querySelectorAll('.res-card').length, 'inventaire : recherche'); s.value = ''; s.listeners.input();
+    hide.checked = true; hide.listeners.change(); eq(52, shelf().length, 'plantes vides masquees'); ok(JSON.parse(mem[key]).hide_empty === true, 'choix enregistre');
+    hide.checked = false; hide.listeners.change(); eq(N + 1, shelf().length, 'plantes vides reaffichees'); eq(1, q('.is-new').length, 'aucune fausse nouveaute en reaffichant');
+    toggle.listeners.click(); eq(true, q('.res-shelf')[0].hidden, 'etagere repliee'); eq('false', toggle.getAttribute('aria-expanded'), 'aria-expanded');
+    const again = new FakeEl('div'); hdr.renderHeader(again, mk(1)); eq(true, again.querySelectorAll('.res-shelf')[0].hidden, 'repli retenu au chargement');
+  }
   // icone et sources
-  const ic = await imp('public/js/ui/icons.js', '?v11'); eq('✿', ic.plantIcon({ plants_catalog: { ...plants_catalog, celestial_lotus: {} } }, 'celestial_lotus'), 'icone lotus ✿');
+  const ic = await imp('public/js/ui/icons.js', '?v11'); eq('★', ic.plantIcon({ plants_catalog: { a: { icon: '★' } } }, 'a'), 'icone du catalogue'); eq('✿', ic.plantIcon({ plants_catalog: { ...plants_catalog, celestial_lotus: {} } }, 'celestial_lotus'), 'icone lotus ✿');
   const shell = read('src/View/shell.php');
-  ok(/id="tab-market"[^>]*disabled/.test(shell) && /id="panel-market"/.test(shell) && /css\/market\.css/.test(shell), 'shell : onglet marche verrouille par defaut, panneau, css');
-  ok(shell.indexOf('id="tab-options"') < shell.indexOf('id="tab-market"'), 'onglet marche apres Options');
+  ok(/id="tab-market"[^>]*disabled hidden/.test(shell) && /id="panel-market"/.test(shell) && /css\/market\.css/.test(shell), 'shell : onglet marche verrouille par defaut, panneau, css');
+  ok(shell.indexOf('id="tab-options"') > shell.indexOf('id="tab-market"'), 'Options en dernier');
   const mcss = read('public/css/market.css').replace(/\/\*[\s\S]*?\*\//g, '');
   ok(!/#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i.test(mcss), 'market.css : aucune couleur en dur'); ok(!/style=|innerHTML/.test(read('public/js/ui/market.js')), 'market.js : sans style inline ni innerHTML');
   const th = read('public/css/themes.css'); for (const v of ['c-rich', 'c-vip', 'c-golden', 'p0', 'p3']) ok(th.includes('--' + v + ':'), 'themes.css : --' + v);

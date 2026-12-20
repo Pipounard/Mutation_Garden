@@ -32,23 +32,50 @@
 /* Ligne d'amélioration : infos à gauche, coût + gros bouton à droite */
 .upgrade {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "label cost" "desc btn" "effect btn";
+  grid-template-columns: minmax(0, 1fr) 8rem; /* même bouton partout */
+  grid-template-areas: "label label" "cost cost" "desc btn" "effect btn";
   align-items: center;
   column-gap: .8rem; row-gap: .1rem;
 }
 .upgrade .label { grid-area: label; font-size: .86rem; }
 .upgrade .muted { grid-area: desc; font-size: .74rem; }
 .upgrade .effect { grid-area: effect; font-size: .78rem; color: var(--accent); }
-.upgrade .cost { grid-area: cost; justify-self: end; font-size: .78rem; }
-.upgrade .btn { grid-area: btn; align-self: stretch; min-width: 7.5rem; min-height: 2.6rem; text-transform: uppercase; letter-spacing: .08em; }
+.upgrade .cost { grid-area: cost; font-size: .78rem; }
+.upgrade .btn { grid-area: btn; width: 100%; height: 2.6rem; padding: 0 .3rem; font-size: .85rem; text-transform: uppercase; letter-spacing: .08em; }
 .upgrade .btn.ready { box-shadow: 3px 3px 0 var(--hard), 0 0 0 2px var(--accent); }
 .upgrade.is-maxed { opacity: .6; border-style: dashed; }
 .upgrade.is-maxed .cost { color: var(--muted); }
+/* Cartes du carnet : une ligne par texte, « … » si trop long ; le clic ouvre le détail des niveaux. */
+.has-detail { cursor: pointer; }
+.has-detail:hover { border-color: var(--border); }
+.has-detail > .muted, .has-detail > .effect, .has-detail > .cost, .up-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.upgrade.has-detail .label { display: flex; min-width: 0; }
+.up-level { flex: none; white-space: pre; }
+
+/* Détail d'une amélioration */
+dialog.upgrade-dialog { max-width: 40rem; }
+.updet-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.updet-row {
+  display: grid; grid-template-columns: 5rem minmax(0, 1fr) minmax(0, 1.6fr) 4.5rem; gap: .2rem .7rem; align-items: center;
+  padding: .45rem .6rem; background: var(--panel2); border: 2px solid var(--seam); font-size: .85rem;
+}
+.updet-n { font-weight: 700; }
+.updet-value { color: var(--accent); }
+.updet-cost { color: var(--gold); overflow-wrap: anywhere; }
+.updet-badge { text-align: right; font-weight: 700; color: var(--accent); }
+.updet-row.todo { background: var(--bg); opacity: .6; border-style: dashed; }
+.updet-row.current { border-color: var(--accent); box-shadow: 3px 3px 0 var(--hard); }
+.upgrade-dialog .dlg-actions { margin-top: 1rem; }
+dialog.upgrade-dialog .dlg-actions .updet-buy:not(:disabled) { background: var(--accent); color: var(--accent-fg); }
 .upgrades-hint { font-style: italic; }
 
 .sell-row .slider { flex: 2 1 8rem; min-width: 6rem; accent-color: var(--gold); }
-.sell-row .qty { min-width: 3ch; text-align: right; font-weight: 700; }
+.sell-row .qty {
+  width: 8ch; padding: .25rem .4rem; font: inherit; font-weight: 700; text-align: right;
+  color: var(--fg); background: var(--bg); border: 2px solid var(--seam); appearance: textfield; -moz-appearance: textfield;
+}
+.sell-row .qty:focus { border-color: var(--gold); outline: none; }
+.sell-row .qty::-webkit-inner-spin-button, .sell-row .qty::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .sell-row .gain { min-width: 6ch; color: var(--gold); }
 .sell-btns { flex: 1 1 auto; display: flex; gap: .5rem; } /* les deux boutons restent côte à côte */
 .sell-btns .btn { flex: 1 1 0; white-space: nowrap; }
@@ -123,14 +150,13 @@
 /* ---------- Mobile / tactile (schéma v13) ---------- */
 @media (pointer: coarse) {
   .upgrade .btn, .seed-card .btn { min-height: 44px; }
-  .sell-row .slider { min-height: 44px; }
+  .sell-row .slider, .sell-row .qty { min-height: 44px; }
   .maxed-toggle { min-height: 44px; }
   .maxed-box { width: 1.6rem; height: 1.6rem; }
 }
 @media (max-width: 600px) {
-  .upgrade { grid-template-columns: minmax(0, 1fr); grid-template-areas: "label" "cost" "desc" "effect" "btn"; }
-  .upgrade .cost { justify-self: start; }
-  .upgrade .btn { width: 100%; min-width: 0; }
+  .updet-row { grid-template-columns: 5rem minmax(0, 1fr) auto; }
+  .updet-cost { grid-column: 1 / -1; grid-row: 2; }
   .sell-row { flex-direction: column; align-items: stretch; }
   .sell-row .label { flex: none; } /* en colonne, la base de 10rem deviendrait une hauteur */
   .sell-row .slider { flex: none; width: 100%; min-height: 44px; }

@@ -7,7 +7,7 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL ' + m); } };
 const rd = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '');
-const files = ['base', 'layout', 'garden', 'shop', 'market', 'options', 'themes'];
+const files = ['base', 'layout', 'resources', 'garden', 'shop', 'market', 'options', 'themes'];
 const css = Object.fromEntries(files.map((f) => [f, strip(rd(`public/css/${f}.css`))]));
 const all = Object.values(css).join('\n');
 // bloc @media complet (accolades equilibrees)

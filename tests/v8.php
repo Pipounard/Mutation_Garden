@@ -11,14 +11,14 @@ $T8 = 1000000.0;
 function st8(array $over = []): GameState { global $real8, $T8; $over['upgrades'] = ($over['upgrades'] ?? []) + ['seed_shop' => 1, 'sunflower_shop' => 1, 'moon_lily_shop' => 1, 'golden_orchid_shop' => 1, 'lotus_shop' => 1]; return mk($real8, $T8, $over); }
 const DISC8 = ['clover' => true, 'lucky_clover' => true];
 
-test('v8 buySeed : succes (50 $ => -50, +1 graine), sans RNG, sans seed_gained', function () use ($real8, $T8) {
-    $s = st8(['discovered' => DISC8, 'money' => 120, 'seeds' => ['lucky_clover' => 2]]);
+test('v8 buySeed : succes (38 $ => -38, +1 graine), sans RNG, sans seed_gained', function () use ($real8, $T8) {
+    $s = st8(['discovered' => DISC8, 'money' => 108, 'seeds' => ['lucky_clover' => 2]]);
     $r = Engine::buySeed($s, $real8, $T8, 'lucky_clover', boom());
     ok($r->ok, (string)$r->error); eq(70, $r->state->money); eq(3, $r->state->seeds['lucky_clover']); ok($r->seedGained === null, 'pas de seed_gained'); eq(null, $r->error);
-    $r = Engine::buySeed($r->state, $real8, $T8, 'lucky_clover', boom()); ok($r->ok); eq(20, $r->state->money); eq(4, $r->state->seeds['lucky_clover']);
-    $r = Engine::buySeed($r->state, $real8, $T8, 'lucky_clover', boom()); ok(!$r->ok); eq('insufficient_funds', $r->error); eq(20, $r->state->money); eq(4, $r->state->seeds['lucky_clover']);
-    $r = Engine::buySeed(st8(['discovered' => DISC8, 'money' => 50]), $real8, $T8, 'lucky_clover', boom()); ok($r->ok, 'exactement 50'); eq(0, $r->state->money); eq(1, $r->state->seeds['lucky_clover']);
-    $r = Engine::buySeed(st8(['discovered' => DISC8, 'money' => 49]), $real8, $T8, 'lucky_clover', boom()); eq('insufficient_funds', $r->error, '49 $');
+    $r = Engine::buySeed($r->state, $real8, $T8, 'lucky_clover', boom()); ok($r->ok); eq(32, $r->state->money); eq(4, $r->state->seeds['lucky_clover']);
+    $r = Engine::buySeed($r->state, $real8, $T8, 'lucky_clover', boom()); ok(!$r->ok); eq('insufficient_funds', $r->error); eq(32, $r->state->money); eq(4, $r->state->seeds['lucky_clover']);
+    $r = Engine::buySeed(st8(['discovered' => DISC8, 'money' => 38]), $real8, $T8, 'lucky_clover', boom()); ok($r->ok, 'exactement 38'); eq(0, $r->state->money); eq(1, $r->state->seeds['lucky_clover']);
+    $r = Engine::buySeed(st8(['discovered' => DISC8, 'money' => 37]), $real8, $T8, 'lucky_clover', boom()); eq('insufficient_funds', $r->error, '37 $');
 });
 test('v8 buySeed : erreurs dans l ORDRE (premier echec gagne), aucun debit', function () use ($real8, $T8) {
     $rich = ['money' => 1000];
@@ -33,8 +33,8 @@ test('v8 buySeed : erreurs dans l ORDRE (premier echec gagne), aucun debit', fun
     $full = st8(['discovered' => DISC8, 'money' => 1000, 'seeds' => ['lucky_clover' => Rules::MAX_COUNT]]);
     $r = Engine::buySeed($full, $real8, $T8, 'lucky_clover', boom()); eq('inventory_full', $r->error); eq(1000, $r->state->money, 'aucun debit'); eq(Rules::MAX_COUNT, $r->state->seeds['lucky_clover']);
     $r = Engine::buySeed(st8(['discovered' => DISC8, 'money' => 1000, 'seeds' => ['lucky_clover' => Rules::MAX_COUNT - 1]]), $real8, $T8, 'lucky_clover', boom());
-    ok($r->ok); eq(Rules::MAX_COUNT, $r->state->seeds['lucky_clover']); eq(950, $r->state->money);
-    $r2 = Engine::buySeed($r->state, $real8, $T8, 'lucky_clover', boom()); eq('inventory_full', $r2->error); eq(950, $r2->state->money);
+    ok($r->ok); eq(Rules::MAX_COUNT, $r->state->seeds['lucky_clover']); eq(962, $r->state->money);
+    $r2 = Engine::buySeed($r->state, $real8, $T8, 'lucky_clover', boom()); eq('inventory_full', $r2->error); eq(962, $r2->state->money);
     eq('insufficient_funds', Engine::buySeed(st8(['discovered' => DISC8, 'money' => 0]), $real8, $T8, 'lucky_clover', boom())->error);
 });
 test('v8 buySeed : graine achetee plantable, etat inchange sur echec, graine non revendable', function () use ($real8, $T8) {
@@ -70,14 +70,14 @@ test('v8 StateView : seed_price seulement pour plantes decouvertes, max_count, p
     $pc = $v0['plants_catalog'];
     ok(array_key_exists('seed_price', $pc['clover']) && $pc['clover']['seed_price'] === null, 'trefle : seed_price null');
     ok(!array_key_exists('seed_price', $pc['lucky_clover']), 'cachee : cle seed_price ABSENTE'); eq('???', $pc['lucky_clover']['name']);
-    $j = (string)json_encode($v0); ok(!str_contains($j, '"seed_price":50'), 'prix 50 ne fuit pas'); ok(!str_contains($j, 'Four-Leaf'), 'nom cache');
+    $j = (string)json_encode($v0); ok(!str_contains($j, '"seed_price":38'), 'prix 50 ne fuit pas'); ok(!str_contains($j, 'Four-Leaf'), 'nom cache');
     $j = (string)json_encode(\View\StateView::build(GameState::new($real8, $T8), $real8, $T8, 'fr'), JSON_UNESCAPED_UNICODE);
-    ok(!str_contains($j, 'feuilles') && !str_contains($j, '"seed_price":50'), 'FR : pas de spoiler');
+    ok(!str_contains($j, 'feuilles') && !str_contains($j, '"seed_price":38'), 'FR : pas de spoiler');
     $v1 = sv(st8(['discovered' => DISC8]), $real8, $T8);
-    eq(50, $v1['plants_catalog']['lucky_clover']['seed_price']); eq(50, $v1['plants_catalog']['lucky_clover']['seed_chance']); eq(50, $v1['plants_catalog']['lucky_clover']['seed_chance_effective']);
+    eq(38, $v1['plants_catalog']['lucky_clover']['seed_price']); eq(50, $v1['plants_catalog']['lucky_clover']['seed_chance']); eq(50, $v1['plants_catalog']['lucky_clover']['seed_chance_effective']);
     $m = Engine::tick(st8(['cells' => grid([3 => mkc('clover', $T8 - 100, $T8 - 40, 600), 5 => mkc('clover', $T8 - 100, $T8 - 40, 600)])]), $real8, $T8 + 60, seqRng([1], $log));
     ok(isset($m->discovered['lucky_clover']), 'decouverte par mutation');
-    eq(50, sv($m, $real8, $T8 + 60)['plants_catalog']['lucky_clover']['seed_price'], 'prix visible apres decouverte');
+    eq(38, sv($m, $real8, $T8 + 60)['plants_catalog']['lucky_clover']['seed_price'], 'prix visible apres decouverte');
 });
 test('v8 messages : not_for_sale EN/FR', function () {
     eq('This seed is not for sale.', \View\StateView::message('not_for_sale')); eq("Cette graine n'est pas en vente.", \View\StateView::message('not_for_sale', 'fr'));
@@ -99,11 +99,4 @@ test('v8 migration / import JDM7 : partie conservee, lucky_seed niveau 4 => 90 %
     ok(str_starts_with($e, 'JDM7.'), 'prefixe JDM7 inchange');
     $j = (string)json_encode($s->toArray()); ok(!str_contains($j, 'seed_price') && !str_contains($j, 'seed_chance'), 'etat persistant sans seed_price');
     $rs = Engine::reset($real8, $T8); eq(GameState::new($real8, $T8)->toArray(), $rs->state->toArray());
-});
-test('v8 vrai catalogue : plantes non gratuites => prix entier > vente', function () use ($real8) {
-    foreach ($real8['plants'] as $id => $p) {
-        ok(array_key_exists('seed_price', $p), "seed_price $id");
-        if ($p['seed_free']) { ok($p['seed_price'] === null, "$id gratuit => null"); }
-        else { ok(is_int($p['seed_price']) && $p['seed_price'] > $p['sell_price'] && $p['seed_price'] <= 1_000_000_000, "$id prix coherent"); }
-    }
 });

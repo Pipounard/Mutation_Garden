@@ -17,6 +17,10 @@
   --auto-harvest: #6ab864; --auto-replant: #5fa8e8;
   --c-rich: #b07ce0; --c-vip: #5fa8e8; --c-golden: #e0af4b; --c-hair: #3b2a1d; --c-halo: rgba(224, 175, 75, .22);
   --p0: #e7b58c; --p1: #c68a5e; --p2: #8d5a3b; --p3: #f1cfae;
+  /* identité des ressources (plantes, monnaies) : mêmes noms que Rules::TINTS */
+  --tint-leaf: #7cc46a; --tint-mint: #5fd0a0; --tint-sun: #f2c84b; --tint-gold: #e0af4b; --tint-ember: #ea8f55;
+  --tint-rose: #ec8db0; --tint-violet: #b796ee; --tint-moon: #93b8f0; --tint-teal: #5cc6cf; --tint-sand: #d3b98e;
+  --shine: rgba(255, 255, 255, .08); --dim: rgba(0, 0, 0, .28);
   --bg-image: radial-gradient(var(--grain-a) 1px, transparent 1.5px), radial-gradient(var(--grain-b) 1px, transparent 1.5px), linear-gradient(160deg, var(--bg2), var(--bg) 55%, var(--bg3));
 }
 :root[data-theme="night"] {

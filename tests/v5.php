@@ -50,16 +50,16 @@ test('v5 validateCatalog : catalogue factice valide + incoherences', function ()
 });
 test('v5/v8 VRAI catalogue : valide, seed_price, 6 ameliorations, valeurs fixees', function () {
     $r = \Http\Boot::catalog(); Rules::validateCatalog($r);
-    foreach ($r['plants'] as $id => $p) { ok(array_key_exists('seed_price', $p), "seed_price present $id"); }
+    foreach ($r['plants'] as $id => $p) { eq($p['seed_free'] ? null : 95, $p['seed_price_pct'] ?? null, "seed_price_pct $id"); }
     eq(null, $r['plants']['clover']['seed_chance']); ok($r['plants']['clover']['seed_free'] === true); eq(null, $r['plants']['clover']['seed_price']);
     eq(50, $r['plants']['lucky_clover']['seed_chance'], 'v8 : chance de base 50'); ok($r['plants']['lucky_clover']['seed_free'] === false);
-    eq(50, $r['plants']['lucky_clover']['seed_price'], 'v8 : prix 50'); eq(40, $r['plants']['lucky_clover']['sell_price']);
+    eq(40, $r['plants']['lucky_clover']['sell_price']);
     $ls = $r['upgrades']['lucky_seed'];
     eq(10, $ls['effect']['per_level']); eq(5, $ls['max_level']); eq(100, $ls['max_pct']); eq(['lucky_clover' => 2], $ls['cost']['plants']); eq(60, $ls['cost']['money']);
     ok($r['plants']['lucky_clover']['seed_chance'] + $ls['max_level'] * $ls['effect']['per_level'] >= 100, 'invariant : atteint 100 %');
     foreach (['clover_speed', 'clover_price', 'lucky_price', 'lucky_speed', 'lucky_mutation', 'lucky_seed'] as $id) { ok(isset($r['upgrades'][$id]), "amelioration $id"); }
     ok(count($r['upgrades']) >= 22);
-    eq(['grow_time_pct', 'sell_price_pct', 'sell_price_pct', 'grow_time_pct', 'mutation_chance_bp', 'seed_chance_pct'], array_slice(array_values(array_map(fn($u) => $u['effect']['type'], $r["upgrades"])), 0, 6), "ordre des types");
+    eq(['grow_time_pct', 'sell_price_pct', 'grow_time_pct', 'sell_price_pct', 'mutation_chance_bp', 'seed_chance_pct'], array_slice(array_values(array_map(fn($u) => $u['effect']['type'], $r["upgrades"])), 0, 6), "ordre des types");
     eq(90, $r['upgrades']['lucky_speed']['min_grow_seconds']); eq(1200, $r["upgrades"]["lucky_mutation"]["max_bp"]);
     eq('clover_sandwich', $r['upgrades']['lucky_mutation']['effect']['recipe']);
 });

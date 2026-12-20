@@ -212,13 +212,11 @@ test('v10 motifs simplifies : couronne de 8 lucky, croix tournesol/lucky, X de l
     eq([], $cand([null, $S, null, $S, null, $L, null, $L, null], 'moon_lily_line'), 'croix melangee refusee');
     eq([4], $cand([$M, null, $M, null, null, null, $M, null, $M], 'golden_orchid_corners'), 'X de lys');
     eq([], $cand([$M, null, $M, null, null, null, $M, null, $S], 'golden_orchid_corners'), 'X incomplet');
-    ok($c['plants']['sunflower']['seed_price'] > $c['plants']['sunflower']['sell_price'], 'tournesol : graine > vente');
 });
 test('v9 catalogue reel : invariants (prev, prix, graines, max_bp, min_grid, blueprint obligatoire)', function () use ($cat9Live, $T9) {
     $real9 = $cat9Live;
     Rules::validateCatalog($real9);
     $ids = array_keys($real9['plants']); eq(['clover', 'lucky_clover', 'sunflower', 'moon_lily', 'golden_orchid', 'celestial_lotus'], $ids);
-    foreach ($real9['plants'] as $id => $p) { if (!$p['seed_free']) { ok($p['seed_price'] > $p['sell_price'], "seed_price > sell_price $id"); } }
     foreach ($real9['mutations'] as $rid => $m) {
         $prev = $ids[array_search($m['result'], $ids, true) - 1];
         if (isset($m['blueprint']['tokens'])) { ok($m['blueprint']['tokens'] >= 1 && $m['blueprint']['requires_market'] === true, "plan $rid : jetons"); }
@@ -512,7 +510,7 @@ test('v12 vente de graines plante par plante : verrou, prix masque, deblocage is
         eq([$p], array_keys($cost['plants']), "$id : se paie avec la plante elle-meme (jamais de blocage)"); ok($cost['plants'][$p] >= 2);
         ok($cost['money'] >= 1000 && $cost['money'] > $prevMoney, "$id : cout eleve et croissant"); $prevMoney = $cost['money'];
         eq([['type' => 'discovered', 'plant' => $p]], $u['requires']);
-        $price = $c['plants'][$p]['seed_price'];
+        $price = (int)round($c['plants'][$p]['sell_price'] * 0.95);
         $s = mk($c, $T9, ['discovered' => $disc, 'money' => $cost['money'] + $price, 'plants' => $cost['plants'], 'mut_last' => $T9]);
         $r = Engine::buySeed($s, $c, $T9, $p, boom()); eq('seed_shop_locked', $r->error, $p); eq($s->money, $r->state->money); eq(0, $r->state->seeds[$p]);
         $v = toA(\View\StateView::build($s, $c, $T9, 'en')); eq(null, $v['plants_catalog'][$p]['seed_price'], 'prix masque');
@@ -536,12 +534,64 @@ test('v12 vente de graines plante par plante : verrou, prix masque, deblocage is
     $x = $c; $x['upgrades']['seed_shop']['effect']['plant'] = 'clover'; ok($thr($x), 'vente sur plante gratuite'); $x = $c; $x['upgrades']['seed_shop']['max_level'] = 2; ok($thr($x), 'max_level 2');
     $x = $c; unset($x['upgrades']['seed_shop']['effect']['plant']); ok($thr($x), 'plante manquante');
 });
-test('v14 tout vendre : stock entier (au-dela de MAX_QTY), bonus, autres plantes intactes, refus sans effet', function () use ($cat9Live, $T9) {
+test('v14 tout vendre : stock entier, bonus, autres plantes intactes, refus sans effet', function () use ($cat9Live, $T9) {
     $c = $cat9Live; $o = ['discovered' => SUN, 'money' => 10, 'mut_last' => $T9, 'plants' => ['clover' => 7, 'lucky_clover' => 2500], 'upgrades' => ['lucky_price' => 3]];
-    $s = mk($c, $T9, $o); ok(2500 > Rules::MAX_QTY);
+    $s = mk($c, $T9, $o); ok(2500 < Rules::MAX_QTY);
     $r = Engine::sellAll($s, $c, $T9, 'lucky_clover', boom()); ok($r->ok, (string)$r->error);
     eq(10 + Rules::sellValue($c, $s, 'lucky_clover', 2500), $r->state->money); eq(0, $r->state->plants['lucky_clover']); eq(7, $r->state->plants['clover']);
     $e = Engine::sellAll($r->state, $c, $T9, 'lucky_clover', boom()); eq('insufficient_plants', $e->error); eq($r->state->toArray(), $e->state->toArray());
     eq('unknown_plant', Engine::sellAll($s, $c, $T9, 'nope', boom())->error);
     $rich = mk($c, $T9, ['money' => Rules::MAX_MONEY - 1] + $o); eq(Rules::MAX_MONEY, Engine::sellAll($rich, $c, $T9, 'lucky_clover', boom())->state->money, 'plafond');
+});
+test('v16 detail des niveaux : couts et effets exacts, paliers verrouilles sans fuite', function () use ($cat9Live, $T9) {
+    $c = $cat9Live; $disc = array_fill_keys(array_keys($c['plants']), true);
+    $s = mk($c, $T9, ['discovered' => $disc, 'money' => Rules::MAX_MONEY, 'plants' => array_fill_keys(array_keys($c['plants']), 999), 'upgrades' => ['clover_speed' => 2, 'lucky_speed' => 2, 'sunflower_speed' => 2, 'moon_lily_speed' => 2, 'golden_orchid_speed' => 2, 'lotus_speed' => 2], 'blueprints' => array_keys($c['mutations']), 'mut_last' => $T9]);
+    $ups = toA(\View\StateView::build($s, $c, $T9, 'en'))['upgrades']; eq(count($c['upgrades']), count($ups));
+    foreach ($ups as $id => $u) {
+        eq($u['max_level'] + 1, count($u['levels']), "$id : un niveau par ligne + depart"); eq($u['current'], $u['levels'][$u['level']]['value'], "$id : valeur actuelle"); eq(null, $u['levels'][0]['cost']);
+        $n = $u['level'] + 1; eq($u['next'], $u['levels'][$n]['value']); eq($u['next_cost'], $u['levels'][$n]['cost'], "$id : cout suivant");
+        // achat reel de tous les niveaux : le detail annoncait exactement le prix debite et l'effet obtenu
+        for ($st = $s; $n <= $u['max_level']; $n++) {
+            $st = $st->with(['money' => Rules::MAX_MONEY, 'plants' => array_fill_keys(array_keys($c['plants']), 999)]);
+            $b = Engine::buyUpgrade($st, $c, $T9, $id, boom()); ok($b->ok, "$id $n " . $b->error);
+            eq($u['levels'][$n]['cost']['money'], Rules::MAX_MONEY - $b->state->money, "$id niveau $n"); eq($u['levels'][$n]['value'], Rules::effectValue($c, $b->state, $id)); $st = $b->state;
+        }
+    }
+    $w = toA(\View\StateView::build(mk($c, $T9, ['discovered' => ['clover' => true, 'lucky_clover' => true], 'mut_last' => $T9]), $c, $T9, 'en'))['upgrades']['wilt_time'];
+    eq([['locked' => true], ['locked' => true]], array_slice($w['levels'], 3), 'niveaux 3 et 4 caches'); ok(!preg_match('/sunflower|moon_lily|4000|15000/', (string)json_encode($w)), 'aucune fuite');
+});
+test('v17 graines a 95 % du prix de vente (bonus compris), ordre des ameliorations identique pour chaque plante', function () use ($cat9Live, $T9) {
+    $c = $cat9Live; $disc = array_fill_keys(array_keys($c['plants']), true);
+    foreach ($c['plants'] as $p => $def) {
+        if ($def['seed_free']) { eq(null, Rules::seedPrice($c, mk($c, $T9, []), $p)); continue; }
+        $pre = $p === 'lucky_clover' ? 'lucky' : ($p === 'celestial_lotus' ? 'lotus' : $p); $shop = $p === 'lucky_clover' ? 'seed_shop' : $pre . '_shop';
+        $own = array_keys(array_filter($c['upgrades'], fn($u) => ($u['effect']['plant'] ?? $c['mutations'][$u['effect']['recipe'] ?? '']['result'] ?? null) === $p));
+        eq([$pre . '_speed', $pre . '_price', $pre . '_mutation', $pre . '_seed', $shop], $own, "ordre $p");
+        $max = $c['upgrades'][$pre . '_price']['max_level'];
+        foreach ([0, 1, $max] as $lv) {
+            $s = mk($c, $T9, ['discovered' => $disc, 'money' => 10000000, 'upgrades' => [$shop => 1, $pre . '_price' => $lv], 'mut_last' => $T9]);
+            $want = (int)round($def['sell_price'] * (100 + Rules::sellBonusPct($c, $s, $p)) / 100 * 0.95);
+            eq($want, Rules::seedPrice($c, $s, $p), "$p niveau $lv"); eq($want, toA(\View\StateView::build($s, $c, $T9, 'en'))['plants_catalog'][$p]['seed_price']);
+            eq(10000000 - $want, Engine::buySeed($s, $c, $T9, $p, boom())->state->money); ok($want < Rules::sellValue($c, $s, $p, 1), 'moins cher que la vente');
+        }
+    }
+    foreach ([0, 1001, '95', 1.5] as $v) { $x = $c; $x['plants']['sunflower']['seed_price_pct'] = $v; try { Rules::validateCatalog($x); ok(false, 'pct invalide'); } catch (\InvalidArgumentException $e) { ok(true); } }
+});
+test('v18 ressources : monnaies et plantes decrites par le catalogue, sans fuite', function () use ($cat9Live, $T9) {
+    $c = $cat9Live; $view = fn($c, $o, $l = 'en') => toA(\View\StateView::build(mk($c, $T9, $o + ['mut_last' => $T9]), $c, $T9, $l));
+    $v = $view($c, ['money' => 77]);
+    eq(['money'], array_column($v['currencies'], 'id'), 'jetons caches tant que le marche est ferme'); eq(77, $v['currencies'][0]['amount']); eq(true, $v['currencies'][0]['main']);
+    ok(!str_contains((string)json_encode($v['currencies']), 'Golden'), 'aucune fuite de monnaie');
+    foreach ($v['plants_catalog'] as $id => $p) {
+        if ($p['discovered']) ok($p['icon'] !== null && in_array($p['tint'], Rules::TINTS, true) && isset($p['category']['name']), "presentation $id");
+        else ok(!isset($p['icon']) && !isset($p['tint']) && !isset($p['category']), "rien d'expose pour $id");
+    }
+    // une plante ou une monnaie s'ajoute par les donnees seules ; presentation facultative
+    $x = $c; for ($i = 0; $i < 100; $i++) { $x['plants']["extra_$i"] = $c['plants']['sunflower']; unset($x['plants']["extra_$i"]['icon'], $x['plants']["extra_$i"]['tint'], $x['plants']["extra_$i"]['category']); }
+    $x['currencies']['gems'] = ['main' => false] + $c['currencies']['money'];
+    Rules::validateCatalog($x); $w = $view($x, ['discovered' => array_fill_keys(array_keys($x['plants']), true)]);
+    eq(count($c['plants']) + 100, count($w['plants_catalog'])); eq(['money', 'gems'], array_column($w['currencies'], 'id'));
+    foreach ([['plants', 'clover', 'tint', 'pink'], ['plants', 'clover', 'category', 'nope'], ['plants', 'clover', 'icon', ''], ['currencies', 'money', 'field', 'nope'], ['currencies', 'money', 'main', false], ['currencies', 'tokens', 'main', true]] as [$a, $b, $k, $val]) {
+        $x = $c; $x[$a][$b][$k] = $val; try { Rules::validateCatalog($x); ok(false, "accepte $b.$k"); } catch (\InvalidArgumentException $e) { ok(true); }
+    }
 });

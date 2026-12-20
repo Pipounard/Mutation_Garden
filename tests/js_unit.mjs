@@ -151,7 +151,7 @@ ok(!/if \(dragging\) return;\s*\n\s*const size/.test(gar), 'renderGarden ne reto
 ok(/dragend/.test(gar) && /visibilitychange/.test(gar), 'dragging rearmable (dragend, visibilitychange)');
 const shop = src('public/js/ui/shop.js');
 ok(/type: 'range'/.test(shop) && /min: '1'/.test(shop), 'slider min=1');
-ok(/Math\.min\(stock, 1000\)/.test(shop), 'slider max = min(stock,1000)');
+ok(/const max = stock;/.test(shop), 'slider max = stock');
 
 // ---- v5 : formatEffect / sellGain ----
 const { formatEffect, sellGain } = await import(pathToFileURL(path.join(root, 'public/js/ui/format.js')).href);

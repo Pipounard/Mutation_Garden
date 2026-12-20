@@ -1,7 +1,7 @@
 import { h, clear } from './dom.js';
 import { T, getLang } from './i18n.js';
 import { formatHMS } from './format.js';
-import { plantIcon, TOKEN_ICON } from './icons.js';
+import { plantIcon, currencyIcon } from './icons.js';
 import { customerSprite } from './customer-svg.js';
 
 // Onglet Golden Market. Le serveur décide de tout (temps, prix, tirages, déblocages) : on affiche ce que contient s.market.
@@ -142,7 +142,7 @@ function upgradesBlock(m, actions) {
 function renderOpen(root, s, actions) {
   const m = s.market;
   const wallet = h('div', { class: 'wallet' },
-    h('span', { class: 'tokens', text: `${TOKEN_ICON} ${T.marketTokens(m.tokens)}` }),
+    h('span', { class: 'tokens', text: `${currencyIcon(s, 'tokens')} ${T.marketTokens(m.tokens)}` }),
     h('span', { class: 'rep', text: m.rep.next_at_points === null ? T.marketRepMax(m.rep.level, m.rep.points) : T.marketRep(m.rep.level, m.rep.points, m.rep.next_at_points) }));
   root.append(wallet, stand(s, m, actions), statsBlock(m), ...upgradesBlock(m, actions));
 }

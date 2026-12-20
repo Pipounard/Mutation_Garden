@@ -31,6 +31,7 @@ function shell(string $csrf): string
 <link rel="stylesheet" href="css/themes.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/resources.css">
 <link rel="stylesheet" href="css/garden.css">
 <link rel="stylesheet" href="css/shop.css">
 <link rel="stylesheet" href="css/options.css">
@@ -40,11 +41,9 @@ function shell(string $csrf): string
 <div id="banner" class="banner" role="alert" hidden></div>
 <div class="bench">
   <section id="panel-garden" class="bench-left" aria-label="Garden" data-i18n-aria="garden">
-    <div class="register" role="region" aria-label="Cash register" data-i18n-aria="registerLabel">
-      <div class="register-top">
-        <span class="register-brand" data-i18n="appName">Mutation Garden</span>
-        <div class="register-stats" id="header-stats" aria-live="polite"></div>
-      </div>
+    <div class="register" role="region" aria-label="Resources" data-i18n-aria="registerLabel">
+      <span class="register-brand" data-i18n="appName">Mutation Garden</span>
+      <div class="res" id="header-stats"></div>
     </div>
     <div id="garden"></div>
   </section>
@@ -52,8 +51,8 @@ function shell(string $csrf): string
     <nav class="tabs" role="tablist" aria-label="Sections" data-i18n-aria="tabsLabel">
       <button type="button" role="tab" id="tab-shop" aria-controls="panel-shop" aria-selected="true" data-tab="shop" data-i18n="upgrades">Upgrades</button>
       <button type="button" role="tab" id="tab-blueprints" aria-controls="panel-blueprints" aria-selected="false" data-tab="blueprints" data-i18n="tabBlueprints">Blueprints</button>
+      <button type="button" role="tab" id="tab-market" aria-controls="panel-market" aria-selected="false" aria-disabled="true" disabled hidden data-tab="market" data-i18n="tabMarket">Golden Market</button>
       <button type="button" role="tab" id="tab-options" aria-controls="panel-options" aria-selected="false" data-tab="options" data-i18n="tabOptions">Options</button>
-      <button type="button" role="tab" id="tab-market" aria-controls="panel-market" aria-selected="false" aria-disabled="true" disabled data-tab="market" data-i18n="tabMarket">Golden Market</button>
     </nav>
     <div class="notebook-page">
       <section id="panel-shop" role="tabpanel" aria-labelledby="tab-shop">

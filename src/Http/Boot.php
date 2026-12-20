@@ -45,6 +45,8 @@ final class Boot
             'settings' => require $dir . '/settings.php',
             'market' => require $dir . '/market.php',
             'customers' => require $dir . '/customers.php',
+            'currencies' => require $dir . '/currencies.php',
+            'categories' => require $dir . '/categories.php',
         ];
         \Game\Rules::validateCatalog($cat);
         return $cat;
