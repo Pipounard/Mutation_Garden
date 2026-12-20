@@ -67,6 +67,7 @@ const actions = {
   buyMarketUpgrade: (upgrade) => run(act('buy_market_upgrade', { upgrade })),
   buyMastery: (upgrade) => run(act('buy_mastery', { upgrade })),
   sell: (plant, qty) => run(act('sell', { plant, qty })),
+  sellAll: (plant) => run(act('sell_all', { plant })),
   buyUpgrade: (upgrade) => run(act('buy_upgrade', { upgrade })),
   moveGardener: (cell, garden = 0) => run(act('gardener_move', garden > 0 ? { cell, garden } : { cell })),
   configCell: (cell, garden, harvest, replant) => run(act('cell_config', garden > 0 ? { cell, garden, harvest, replant } : { cell, harvest, replant })),

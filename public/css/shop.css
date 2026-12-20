@@ -50,6 +50,8 @@
 .sell-row .slider { flex: 2 1 8rem; min-width: 6rem; accent-color: var(--gold); }
 .sell-row .qty { min-width: 3ch; text-align: right; font-weight: 700; }
 .sell-row .gain { min-width: 6ch; color: var(--gold); }
+.sell-btns { flex: 1 1 auto; display: flex; gap: .5rem; } /* les deux boutons restent côte à côte */
+.sell-btns .btn { flex: 1 1 0; white-space: nowrap; }
 
 .seed-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: .6rem; }
 .seed-card {

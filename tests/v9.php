@@ -536,3 +536,12 @@ test('v12 vente de graines plante par plante : verrou, prix masque, deblocage is
     $x = $c; $x['upgrades']['seed_shop']['effect']['plant'] = 'clover'; ok($thr($x), 'vente sur plante gratuite'); $x = $c; $x['upgrades']['seed_shop']['max_level'] = 2; ok($thr($x), 'max_level 2');
     $x = $c; unset($x['upgrades']['seed_shop']['effect']['plant']); ok($thr($x), 'plante manquante');
 });
+test('v14 tout vendre : stock entier (au-dela de MAX_QTY), bonus, autres plantes intactes, refus sans effet', function () use ($cat9Live, $T9) {
+    $c = $cat9Live; $o = ['discovered' => SUN, 'money' => 10, 'mut_last' => $T9, 'plants' => ['clover' => 7, 'lucky_clover' => 2500], 'upgrades' => ['lucky_price' => 3]];
+    $s = mk($c, $T9, $o); ok(2500 > Rules::MAX_QTY);
+    $r = Engine::sellAll($s, $c, $T9, 'lucky_clover', boom()); ok($r->ok, (string)$r->error);
+    eq(10 + Rules::sellValue($c, $s, 'lucky_clover', 2500), $r->state->money); eq(0, $r->state->plants['lucky_clover']); eq(7, $r->state->plants['clover']);
+    $e = Engine::sellAll($r->state, $c, $T9, 'lucky_clover', boom()); eq('insufficient_plants', $e->error); eq($r->state->toArray(), $e->state->toArray());
+    eq('unknown_plant', Engine::sellAll($s, $c, $T9, 'nope', boom())->error);
+    $rich = mk($c, $T9, ['money' => Rules::MAX_MONEY - 1] + $o); eq(Rules::MAX_MONEY, Engine::sellAll($rich, $c, $T9, 'lucky_clover', boom())->state->money, 'plafond');
+});

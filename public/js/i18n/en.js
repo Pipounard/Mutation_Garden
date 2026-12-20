@@ -10,6 +10,7 @@ export default Object.freeze({
   noscript: 'JavaScript is required to play.',
   seeds: 'Seeds',
   sell: 'Sell',
+  sellAll: 'Sell all',
   upgrades: 'Upgrades',
   upgrade: 'Upgrade',
   harvest: 'Harvest',

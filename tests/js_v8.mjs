@@ -26,7 +26,7 @@ const freshShop = async (storage = mkStorage(), hostile = false) => {
   const m = await imp('public/js/ui/shop.js', '?v8=' + (++inst));
   const el = document.createElement('div');
   const calls = [];
-  const acts = { sell() {}, buyUpgrade() {}, buySeed: (id) => calls.push(id) };
+  const acts = { sell() {}, sellAll: (id) => calls.push('all:' + id), buyUpgrade() {}, buySeed: (id) => calls.push(id) };
   return { el, win, calls, render: (s) => m.renderShop(el, s, acts) };
 };
 const bar = (el) => el.querySelector('.viewbar');
@@ -42,6 +42,9 @@ const sec = (el, id) => secs(el).find((d) => d.dataset.section === id);
 {
   const sh = await freshShop(); sh.render(EN.seeds);
   const cards = sh.el.querySelectorAll('.seed-card');
+  const st = structuredClone(EN.seeds); st.plants.lucky_clover = 2500; st.plants.clover = 3; const sa = await freshShop(); sa.render(st);
+  const alls = sa.el.querySelectorAll('.sell-all'); eq(2, alls.length, 'un bouton Sell all par plante en stock'); eq('Sell all', alls[1].textContent, 'libelle Sell all');
+  ok(/100000/.test(alls[1].getAttribute('title')), 'gain total annonce'); alls[1].dispatch('click'); eq(['all:lucky_clover'], sa.calls, 'clic => sellAll(lucky_clover)');
   eq(1, cards.length, 'une seule carte : lucky_clover (decouverte, non gratuite)');
   ok(!/Sunflower|Moon Lily|Golden Orchid/.test(sh.el.textContent), 'aucune plante non decouverte dans le shop');
   const btn = cards[0].querySelector('button'); ok(btn.disabled === false, 'achat possible avec fonds');

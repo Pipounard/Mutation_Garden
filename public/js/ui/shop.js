@@ -10,7 +10,7 @@ const view = loadView();
 const GARDEN_KEY = '_garden';
 const seedCards = new Map(); // id -> {el, name, price, stock, btn}
 const groups = new Map();
-const sellRows = new Map(); // id -> {row, label, range, out, gain, btn, price, bonus}
+const sellRows = new Map(); // id -> {row, label, range, out, gain, btn, all, price, bonus}
 
 function buildOnce(root) {
   if (built) return;
@@ -129,10 +129,12 @@ function renderSell(s, actions) {
       const gain = h('span', { class: 'gain muted' });
       const label = h('span', { class: 'label' });
       const btn = h('button', { type: 'button', class: 'btn', text: T.sell, 'data-i18n': 'sell' });
-      const row = h('div', { class: 'row sell-row' }, label, range, out, gain, btn);
-      r = { row, label, range, out, gain, btn, price: 0 };
+      const all = h('button', { type: 'button', class: 'btn sell-all', text: T.sellAll, 'data-i18n': 'sellAll' });
+      const row = h('div', { class: 'row sell-row' }, label, range, out, gain, h('span', { class: 'sell-btns' }, btn, all));
+      r = { row, label, range, out, gain, btn, all, price: 0 };
       range.addEventListener('input', () => updateSell(r));
       btn.addEventListener('click', () => actions.sell(id, Number(r.range.value)));
+      all.addEventListener('click', () => actions.sellAll(id));
       sellRows.set(id, r);
     }
     const cur = Number(r.range.value);
@@ -141,6 +143,7 @@ function renderSell(s, actions) {
     r.price = p.sell_price;
     r.bonus = p.sell_bonus_pct ?? 0;
     r.label.textContent = T.sellLabel(p.name, p.sell_price_effective ?? p.sell_price, stock);
+    r.all.setAttribute('title', T.gain(sellGain(r.price, stock, r.bonus)));
     updateSell(r);
   }
   for (const [id, r] of sellRows) {

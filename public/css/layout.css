@@ -4,7 +4,6 @@
   grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
   gap: 1.6rem;
   align-items: start;
-  max-width: 88rem;
   margin: 0 auto;
   padding: 1.4rem 1.4rem 2.4rem;
 }
@@ -175,4 +174,20 @@ body { display: flex; flex-direction: column; overflow: hidden; }
 @media (max-height: 500px) {
   dialog { max-height: 96vh; overflow-y: auto; }
   .tabs button { padding-top: .3rem; padding-bottom: .35rem; }
+}
+
+/* ---------- Grands écrans ---------- */
+/* Tout est en rem : agrandir la racine agrandit textes, boutons et cases. Borné par la hauteur pour que le potager garde sa place. */
+@media (min-width: 1700px) and (min-height: 900px) {
+  html { font-size: clamp(15px, min(.82vw, 1.45vh), 30px); }
+}
+/* Carnet large : les cartes se rangent en colonnes au lieu de s'étirer. */
+@media (min-width: 901px) {
+  .section-body, .market-ups, .market-mastery, #blueprints, #options {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 23rem), 1fr)); column-gap: .8rem;
+  }
+  #blueprints, #options { align-items: start; column-gap: 1.4rem; }
+  .section-body .sell-row .label { flex-basis: 100%; } /* nom sur sa ligne ; curseur, gain et bouton dessous */
+  .section-body > *, .market-ups > *, .market-mastery > * { min-width: 0; }
+  .section-body > :not(.row), .market-ups > :not(.row), .market-mastery > :not(.row) { grid-column: 1 / -1; }
 }

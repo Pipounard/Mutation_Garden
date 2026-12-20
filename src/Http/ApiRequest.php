@@ -12,6 +12,7 @@ final class ApiRequest
         'harvest' => ['cell' => 'int'],
         'remove' => ['cell' => 'int'],
         'sell' => ['plant' => 'id', 'qty' => 'int'],
+        'sell_all' => ['plant' => 'id'],
         'buy_upgrade' => ['upgrade' => 'id'],
         'buy_seed' => ['plant' => 'id'],
         'buy_blueprint' => ['recipe' => 'id'],

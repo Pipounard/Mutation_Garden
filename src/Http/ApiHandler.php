@@ -72,6 +72,7 @@ final class ApiHandler
             'harvest' => Engine::harvest($state, $cat, $now, $a['cell'], null, $a['garden'] ?? 0),
             'remove' => Engine::remove($state, $cat, $now, $a['cell'], null, $a['garden'] ?? 0),
             'sell' => Engine::sell($state, $cat, $now, $a['plant'], $a['qty']),
+            'sell_all' => Engine::sellAll($state, $cat, $now, $a['plant']),
             'buy_upgrade' => Engine::buyUpgrade($state, $cat, $now, $a['upgrade']),
             'buy_seed' => Engine::buySeed($state, $cat, $now, $a['plant']),
             'buy_blueprint' => Engine::buyBlueprint($state, $cat, $now, $a['recipe']),

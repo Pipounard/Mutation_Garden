@@ -247,6 +247,23 @@ final class Engine
         return new ActionResult($s->with(['plants' => $plants, 'money' => $money]), true);
     }
 
+    /** Vend tout le stock d'une plante : la quantité est celle du serveur, récoltes du Jardinier comprises. */
+    public static function sellAll(GameState $s, array $cat, float $now, string $plantId, ?callable $rng = null): ActionResult
+    {
+        $s = self::tick($s, $cat, $now, $rng);
+        if (!isset($cat['plants'][$plantId])) {
+            return self::fail($s, 'unknown_plant');
+        }
+        $qty = $s->plants[$plantId] ?? 0;
+        if ($qty < 1) {
+            return self::fail($s, 'insufficient_plants');
+        }
+        $plants = $s->plants;
+        $plants[$plantId] = 0;
+        $money = min(Rules::MAX_MONEY, $s->money + Rules::sellValue($cat, $s, $plantId, $qty));
+        return new ActionResult($s->with(['plants' => $plants, 'money' => $money]), true);
+    }
+
     public static function buySeed(GameState $s, array $cat, float $now, string $plantId, ?callable $rng = null): ActionResult
     {
         $s = self::tick($s, $cat, $now, $rng);
