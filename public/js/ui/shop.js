@@ -225,7 +225,7 @@ function renderUpgrades(s, actions) {
     }
     const locked = u.next_locked === true;
     const maxed = u.next_cost === null && !locked;
-    let costText = locked ? T.nextLocked : T.max;
+    let costText = locked ? (u.next_lock_kind === 'blueprint' ? T.nextLockedBlueprint : T.nextLocked) : T.max;
     let affordable = false;
     if (!maxed && !locked) {
       const parts = [T.costMoney(u.next_cost.money)];

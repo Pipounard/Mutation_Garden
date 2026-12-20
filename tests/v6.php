@@ -8,7 +8,7 @@ use Game\{Rules, GameState, Engine};
 $real6 = \Http\Boot::catalog();
 $T6 = 1000000.0;
 const BOTH6 = ['clover' => true, 'lucky_clover' => true];
-const NEW6 = 20; // ameliorations v9 + jardinier (verrouillees tant que tournesol non decouvert)
+const NEW6 = 24; // ameliorations v9 + jardinier (verrouillees tant que tournesol non decouvert)
 function st6(array $over = [], ?array $cat = null): GameState {
     global $real6, $T6;
     return mk($cat ?? $real6, $T6, $over);
@@ -101,15 +101,15 @@ test('v6 Rules::requirementMet : frontieres discovered / upgrade_level', functio
     eq(false, Rules::requirementMet(['type' => 'nope'], $s([])), 'type inconnu => faux');
 });
 test('v6 VRAI catalogue : table complete de deblocage (6 ameliorations x etats), a chaque frontiere', function () use ($real6) {
-    $ids = ['clover_speed', 'clover_price', 'lucky_speed', 'lucky_price', 'lucky_seed', 'lucky_mutation', 'wilt_time'];
+    $ids = ['clover_speed', 'clover_price', 'lucky_speed', 'lucky_price', 'lucky_seed', 'lucky_mutation', 'seed_shop', 'wilt_time'];
     $cases = [
         'etat neuf' => [[], ['clover_speed']],
         'clover_speed 1' => [['upgrades' => ['clover_speed' => 1]], ['clover_speed']],
         'clover_speed 2' => [['upgrades' => ['clover_speed' => 2]], ['clover_speed', 'clover_price']],
         'clover_speed 5' => [['upgrades' => ['clover_speed' => 5]], ['clover_speed', 'clover_price']],
-        'lucky decouvert' => [['discovered' => BOTH6], ['clover_speed', 'lucky_speed', 'lucky_seed', 'lucky_mutation', 'wilt_time']],
-        'lucky decouvert, lucky_speed 1' => [['discovered' => BOTH6, 'upgrades' => ['lucky_speed' => 1]], ['clover_speed', 'lucky_speed', 'lucky_seed', 'lucky_mutation', 'wilt_time']],
-        'lucky decouvert, lucky_speed 2' => [['discovered' => BOTH6, 'upgrades' => ['lucky_speed' => 2]], ['clover_speed', 'lucky_speed', 'lucky_price', 'lucky_seed', 'lucky_mutation', 'wilt_time']],
+        'lucky decouvert' => [['discovered' => BOTH6], ['clover_speed', 'lucky_speed', 'lucky_seed', 'lucky_mutation', 'seed_shop', 'wilt_time']],
+        'lucky decouvert, lucky_speed 1' => [['discovered' => BOTH6, 'upgrades' => ['lucky_speed' => 1]], ['clover_speed', 'lucky_speed', 'lucky_seed', 'lucky_mutation', 'seed_shop', 'wilt_time']],
+        'lucky decouvert, lucky_speed 2' => [['discovered' => BOTH6, 'upgrades' => ['lucky_speed' => 2]], ['clover_speed', 'lucky_speed', 'lucky_price', 'lucky_seed', 'lucky_mutation', 'seed_shop', 'wilt_time']],
         'lucky_speed 2 mais NON decouvert (etat edite)' => [['upgrades' => ['lucky_speed' => 2]], ['clover_speed', 'lucky_speed']],
         'tout debloque' => [['discovered' => BOTH6, 'upgrades' => ['clover_speed' => 2, 'lucky_speed' => 2]], $ids],
     ];
@@ -202,7 +202,7 @@ test('v6 migration v5 : niveaux deja achetes sans prerequis restent visibles, ef
 test('v6 StateView : etat neuf => seulement clover_speed, locked_upgrades=5, aucune fuite dans le JSON', function () use ($real6, $T6) {
     $v = \View\StateView::build(GameState::new($real6, $T6), $real6, $T6);
     $up = (array)$v['upgrades'];
-    eq(['clover_speed'], array_keys($up), 'seule clover_speed'); eq(5 + NEW6, $v['locked_upgrades']); ok(is_int($v['locked_upgrades']));
+    eq(['clover_speed'], array_keys($up), 'seule clover_speed'); eq(6 + NEW6, $v['locked_upgrades']); ok(is_int($v['locked_upgrades']));
     eq(count($real6["upgrades"]), count($up) + $v["locked_upgrades"], 'upgrades + locked = catalogue');
     $json = (string)json_encode($v);
     foreach (['Four-Leaf Clover Price', 'Four-Leaf Clover Fertilizer', 'Mutation Chance', 'Seed Chance', 'Clover Price', 'lucky_price', 'lucky_speed', 'lucky_seed', 'lucky_mutation', 'clover_price', 'Increases the sell price', 'Increases the chance'] as $leak) {
@@ -216,11 +216,11 @@ test('v6 StateView : etat neuf => seulement clover_speed, locked_upgrades=5, auc
 test('v6 StateView : etats intermediaires (frontieres) et ordre du catalogue', function () use ($real6, $T6) {
     $keys = fn(array $o) => array_keys((array)\View\StateView::build(st6($o), $real6, $T6)['upgrades']);
     $loc = fn(array $o) => \View\StateView::build(st6($o), $real6, $T6)['locked_upgrades'];
-    eq(['clover_speed'], $keys(['upgrades' => ['clover_speed' => 1]])); eq(5 + NEW6, $loc(['upgrades' => ['clover_speed' => 1]]));
-    eq(['clover_speed', 'clover_price'], $keys(['upgrades' => ['clover_speed' => 2]])); eq(4 + NEW6, $loc(['upgrades' => ['clover_speed' => 2]]));
-    eq(['clover_speed', 'lucky_speed', 'lucky_mutation', 'lucky_seed', 'wilt_time'], $keys(['discovered' => BOTH6]), 'ordre = ordre du fichier'); eq(1 + NEW6, $loc(['discovered' => BOTH6]));
-    eq(['clover_speed', 'lucky_price', 'lucky_speed', 'lucky_mutation', 'lucky_seed', 'wilt_time'], $keys(['discovered' => BOTH6, 'upgrades' => ['lucky_speed' => 2]]));
-    eq([...array_slice(array_keys($real6["upgrades"]), 0, 6), 'wilt_time'], $keys(['discovered' => BOTH6, 'upgrades' => ['clover_speed' => 2, 'lucky_speed' => 2]])); eq(NEW6 - 1, $loc(['discovered' => BOTH6, 'upgrades' => ['clover_speed' => 2, 'lucky_speed' => 2]]));
+    eq(['clover_speed'], $keys(['upgrades' => ['clover_speed' => 1]])); eq(6 + NEW6, $loc(['upgrades' => ['clover_speed' => 1]]));
+    eq(['clover_speed', 'clover_price'], $keys(['upgrades' => ['clover_speed' => 2]])); eq(5 + NEW6, $loc(['upgrades' => ['clover_speed' => 2]]));
+    eq(['clover_speed', 'lucky_speed', 'lucky_mutation', 'lucky_seed', 'seed_shop', 'wilt_time'], $keys(['discovered' => BOTH6]), 'ordre = ordre du fichier'); eq(1 + NEW6, $loc(['discovered' => BOTH6]));
+    eq(['clover_speed', 'lucky_price', 'lucky_speed', 'lucky_mutation', 'lucky_seed', 'seed_shop', 'wilt_time'], $keys(['discovered' => BOTH6, 'upgrades' => ['lucky_speed' => 2]]));
+    eq([...array_slice(array_keys($real6["upgrades"]), 0, 6), 'seed_shop', 'wilt_time'], $keys(['discovered' => BOTH6, 'upgrades' => ['clover_speed' => 2, 'lucky_speed' => 2]])); eq(NEW6 - 1, $loc(['discovered' => BOTH6, 'upgrades' => ['clover_speed' => 2, 'lucky_speed' => 2]]));
     $e = (array)\View\StateView::build(st6(['discovered' => BOTH6, 'upgrades' => ['lucky_speed' => 2]]), $real6, $T6)['upgrades'];
     eq('Four-Leaf Clover', $e['lucky_speed']['target']['plant_name']); eq(144, $e['lucky_speed']['current']); // 180 -> 144 au niveau 2
     foreach (['name', 'description', 'level', 'max_level', 'effect_type', 'target', 'unit', 'current', 'next', 'next_cost'] as $k) { ok(array_key_exists($k, $e['lucky_price']), "format inchange : $k"); }
@@ -236,7 +236,7 @@ test('v6 StateView : partie v5 migree (achetee, prerequis non remplis) => visibl
     $s = st6(['upgrades' => ['clover_price' => 3, 'lucky_price' => 2]]);
     $up = (array)\View\StateView::build($s, $real6, $T6)['upgrades'];
     eq(['clover_speed', 'clover_price', 'lucky_price'], array_keys($up)); eq(3, $up['clover_price']['level']); eq(2, $up['lucky_price']['level']);
-    eq(3 + NEW6, \View\StateView::build($s, $real6, $T6)['locked_upgrades']);
+    eq(4 + NEW6, \View\StateView::build($s, $real6, $T6)['locked_upgrades']);
     $j = (string)json_encode(\View\StateView::build($s, $real6, $T6));
     ok(!str_contains($j, 'Mutation Chance') && !str_contains($j, 'Seed Chance'), 'les niveau 0 verrouilles restent caches');
     ok(!str_contains((string)json_encode($up['lucky_price']), 'NAN'), 'JSON valide');

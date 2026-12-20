@@ -386,7 +386,7 @@ test('v5 StateView : champs plants_catalog, cellules (origin), ameliorations cur
     eq('seed', $v['grid']['cells'][0]['origin']); eq('mutation', $v['grid']['cells'][1]['origin']);
     $pc = $v['plants_catalog'];
     foreach ($pc as $id => $p) { if (empty($s->discovered[$id])) { continue; } ok(array_key_exists('seed_price', $p), "v8 seed_price present (decouvert $id)"); ok(array_key_exists('seed_chance', $p) && array_key_exists('seed_chance_effective', $p) && array_key_exists('sell_bonus_pct', $p) && array_key_exists('sell_price_effective', $p), "champs v5 ($id)"); }
-    eq(null, $pc['clover']['seed_price']); eq(50, $pc['lucky_clover']['seed_price']);
+    eq(null, $pc['clover']['seed_price']); eq(null, $pc['lucky_clover']['seed_price'], 'vente de graines non debloquee : prix masque');
     eq(null, $pc['clover']['seed_chance']); eq(null, $pc['clover']['seed_chance_effective']);
     eq(50, $pc['lucky_clover']['seed_chance']); eq(90, $pc['lucky_clover']['seed_chance_effective'], 'v8 : effective apres 4 niveaux = 90');
     eq(10, $pc['clover']['sell_bonus_pct']); near(5.5, (float)$pc['clover']['sell_price_effective']);

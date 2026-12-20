@@ -64,6 +64,10 @@ function runSim(array $cat, int $seed, float $horizon): array {
     $recipes = [];   // result => recipe id
     foreach ($cat['mutations'] as $rid => $m) { $recipes[$m['result']] = (string)$rid; }
     $recipeRank = array_flip(array_map('strval', array_keys($cat['mutations'])));
+    $poor = false;
+    $shops = [];   // plante => amelioration de vente de graines
+    foreach ($cat['upgrades'] as $uid => $u) { if ($u['effect']['type'] === 'seed_shop') { $shops[$u['effect']['plant']] = (string)$uid; } }
+    $shopMust = match ((string)getenv('SIMSHOP')) { '' => ['lucky_clover', 'sunflower'], 'all' => array_keys($shops), 'none' => [], default => explode(',', (string)getenv('SIMSHOP')) };
     $act = function (callable $f) use (&$s) { $r = $f($s); $s = $r->state; return $r->ok; };
 
     while ($now - $t0 < $horizon) {
@@ -89,10 +93,54 @@ function runSim(array $cat, int $seed, float $horizon): array {
         $forced = null;
         $must = [];
         if ($rid !== null && !$bpT && $prev !== null && isset($s->discovered[$prev]) && !in_array($rid, $s->blueprints, true)) { $must = $cat["mutations"][$rid]["blueprint"]["plants"]; }
-        if ($rid !== null && $lay0 === null && isset($cat["upgrades"]["grid_size"])) { $must = Rules::upgradeCost($cat["upgrades"]["grid_size"], ($s->upgrades["grid_size"] ?? 0) + 1)["plants"]; }
+        if ($rid !== null && $lay0 === null && isset($cat["upgrades"]["grid_size"]) && Rules::levelUnlocked($cat, $s, 'grid_size', ($s->upgrades['grid_size'] ?? 0) + 1)) { $must = Rules::upgradeCost($cat["upgrades"]["grid_size"], ($s->upgrades["grid_size"] ?? 0) + 1)["plants"]; }
         foreach ($must as $p => $q) { if (($s->plants[$p] ?? 0) < $q) { $forced = (string)$p; } }
         if ($forced === null && $SIMLOTUS_ON && isset($s->discovered['golden_orchid']) && !$s->market['open'] && ($s->plants['golden_orchid'] ?? 0) < 5) { $forced = 'golden_orchid'; }
         if ($forced === null && $SIMLOTUS_ON && ($s->market['customer'] ?? null) !== null) { foreach ($s->market['customer']['items'] as $it) { if (($s->plants[$it['plant']] ?? 0) < $it['qty']) { $forced = $it['plant']; break; } } }
+        // Graines vendues plante par plante (seed_shop). SIMSHOP = plantes dont le bot vise la vente en priorite
+        // (defaut : lucky_clover,sunflower ; "all" ou "none" ; les autres sont achetees des que le cout est reuni).
+        $open = fn(string $p): bool => $cat['plants'][$p]['seed_free'] || Rules::seedShopOpen($cat, $s, $p);
+        foreach ($shops as $p => $uid) {
+            if (!isset($s->discovered[$p]) || $open($p) || !in_array($p, $shopMust, true)) { continue; }
+            $cost = Rules::upgradeCost($cat['upgrades'][$uid], 1);
+            if (($s->plants[$p] ?? 0) < $cost['plants'][$p]) { $forced = $p; } elseif ($s->money < $cost['money']) { $forced = null; $lay = null; }
+            break;
+        }
+        // Vente fermee et pas assez de graines : elever la plante voulue en rejouant sa mutation (recursif sur les ingredients).
+        $breed = [];
+        $stock = function (string $p) use (&$s): int {
+            $n = $s->seeds[$p] ?? 0;
+            foreach ($s->gardens as $cs) { foreach ($cs as $c) { $n += ($c !== null && $c['plant'] === $p) ? 1 : 0; } }
+            return $n;
+        };
+        $missing = function (array $l) use ($open, $stock): ?string {
+            $need = [];
+            foreach ($l[1] as $pl) { $need[$pl[0]] = ($need[$pl[0]] ?? 0) + 1; }
+            foreach ($need as $p => $q) { if (!$open((string)$p) && $stock((string)$p) < $q) { return (string)$p; } }
+            return null;
+        };
+        $want = null;
+        if ($forced !== null) { if (!$open($forced) && ($s->seeds[$forced] ?? 0) < 1) { $want = $forced; } } elseif ($lay !== null) { $want = $missing($lay); }
+        // ruine en plein motif : revenir au trefle gratuit jusqu'a pouvoir racheter une couronne de graines
+        $poor = $next !== 'lucky_clover' && $s->money < ($poor ? 400 : 50);
+        if ($poor && $want === null) { $lay = null; }
+        $hold = $forced === null ? [] : [$forced => false];   // graines mises de cote pour le motif vise (pas de remplissage avec)
+        while ($want !== null) {
+            $hold[$want] ??= true;
+            $forced = null;
+            if ($want === 'lucky_clover') {   // trefles sur les lignes paires, cibles vides entre elles
+                $sup = [];
+                for ($i = 0; $i < $size * $size; $i++) {
+                    if (intdiv($i, $size) % 2 === 0) { $sup[$i] = ['clover']; } elseif (($s->seeds['lucky_clover'] ?? 0) < 1 || $i % $size !== 0) { $breed[$i] = true; }
+                }
+                $lay = [-1, $sup];
+                break;
+            }
+            $lay = layout(patternCells($cat['mutations'][$recipes[$want]]['pattern']), $size);
+            if ($lay === null) { break; }
+            $want = $missing($lay);
+            if ($want === null) { $breed[$lay[0]] = true; }
+        }
         // -- reserves pour achats
         $reserve = [];
         $need = function (array $pl) use (&$reserve) { foreach ($pl as $p => $q) { $reserve[$p] = max($reserve[$p] ?? 0, $q); } };
@@ -100,6 +148,8 @@ function runSim(array $cat, int $seed, float $horizon): array {
         foreach ($s->gardens as $g => $_) {
             $cells = $s->gardens[$g];
             foreach ($cells as $i => $c) {
+                if (isset($breed[$i]) && ($c === null || Rules::status($c, $now) === 'growing')) { continue; }
+                if ($breed !== [] && $c !== null && $c['plant'] !== 'clover' && Rules::status($c, $now) === 'growing') { continue; }
                 $isTarget = $lay !== null && $i === $lay[0];
                 $planned = $lay !== null ? ($lay[1][$i] ?? null) : null;
                 if ($c !== null) {
@@ -119,7 +169,7 @@ function runSim(array $cat, int $seed, float $horizon): array {
                         $act(fn($x) => Engine::harvest($x, $cat, $now, $i, $rng, $g));
                     } else { continue; }
                 }
-                if ($isTarget) { continue; }
+                if ($isTarget || isset($breed[$i])) { continue; }
                 $s2 = $s->gardens[$g][$i];
                 if ($s2 !== null) { continue; }
                 // plante a poser
@@ -129,25 +179,26 @@ function runSim(array $cat, int $seed, float $horizon): array {
                         if (!isset($s->discovered[$pid])) { continue; }
                         if ($cat['plants'][$pid]['seed_free'] || ($s->seeds[$pid] ?? 0) > 0) { $choice = $pid; break; }
                         $price = (int)$cat['plants'][$pid]['seed_price'];
-                        if ($s->money >= $price && $price <= max(60, $s->money * 0.5)) {
+                        if ($open($pid) && $s->money >= $price && $price <= max(60, $s->money * 0.5)) {
                             $act(fn($x) => Engine::buySeed($x, $cat, $now, $pid, $rng));
                             if (($s->seeds[$pid] ?? 0) > 0) { $choice = $pid; break; }
                         }
                     }
                 } else {
                     $best = null; $bv = -1.0;
-                    if ($forced !== null && isset($s->discovered[$forced]) && ($cat["plants"][$forced]["seed_free"] || ($s->seeds[$forced] ?? 0) > 0 || $s->money >= (int)$cat["plants"][$forced]["seed_price"])) { $best = $forced; $bv = 1e9; }
+                    if ($forced !== null && isset($s->discovered[$forced]) && ($cat["plants"][$forced]["seed_free"] || ($s->seeds[$forced] ?? 0) > 0 || ($open($forced) && $s->money >= (int)$cat["plants"][$forced]["seed_price"]))) { $best = $forced; $bv = 1e9; }
                     foreach ($order as $pid) {
                         if (!isset($s->discovered[$pid])) { continue; }
                         $pd = $cat['plants'][$pid];
                         $gs = Rules::growSeconds($cat, $s, $pid);
                         $val = Rules::sellValue($cat, $s, $pid, 1) / ($gs + 60);
                         $free = $pd['seed_free'];
+                        if (!$free && ($hold[$pid] ?? false)) { continue; }
                         $have = $s->seeds[$pid] ?? 0;
                         if (!$free && $have < 1) {
                             $price = (int)$pd['seed_price'];
                             // achat de graine pour le remplissage : seulement si confortable
-                            if ($s->money < $price * 1.5) { continue; }
+                            if (!$open($pid) || $s->money < $price * 1.5) { continue; }
                             $val *= 0.5;
                         }
                         if ($val > $bv) { $bv = $val; $best = $pid; }
@@ -162,12 +213,15 @@ function runSim(array $cat, int $seed, float $horizon): array {
         }
         // -- liste d'achats (priorite) : [kind, id, cout(money, plants), mustSave]
         $items = [];
-        if ($rid !== null && $lay0 === null && isset($cat['upgrades']['grid_size'])) {
+        if ($rid !== null && $lay0 === null && isset($cat['upgrades']['grid_size']) && Rules::levelUnlocked($cat, $s, 'grid_size', ($s->upgrades['grid_size'] ?? 0) + 1)) {
             $items[] = ['up', 'grid_size', null, true];
         }
         if ($rid !== null && !$bpT && $prev !== null && isset($s->discovered[$prev]) && !in_array($rid, $s->blueprints, true)) {
             $b = $cat['mutations'][$rid]['blueprint'];
             $items[] = ['bp', 'bp' . ($recipeRank[$rid] + 1), ['money' => $b['money'], 'plants' => $b['plants']], true];
+        }
+        foreach (array_reverse($shops, true) as $p => $uid) {
+            if (in_array($p, $shopMust, true)) { array_unshift($items, ['up', $uid, null, true]); } elseif ($shopMust !== []) { $items[] = ['up', $uid, null, false]; }
         }
         // Jardinier (SIMGARDENER=1) : achete en priorite, automatisation coupee partout (mesure du cout seul)
         if (getenv('SIMGARDENER') && isset($cat['upgrades']['gardener'])) { array_unshift($items, ['up', 'gardener', null, false]); }
@@ -272,7 +326,7 @@ $keys = [];
 foreach ($res as $r) { foreach ($r['events'] as $k => $_) { $keys[$k] = true; } }
 echo "\njalons secondaires (mediane, min) :\n";
 foreach (array_keys($keys) as $k) {
-    if (!preg_match('/^(plan:|grid_size|second_garden|gardener|market_open|first_delivery|delivered|earned_tokens)/', $k)) { continue; }
+    if (!preg_match('/^(plan:|seed_shop|[a-z_]+_shop|grid_size|second_garden|gardener|market_open|first_delivery|delivered|earned_tokens)/', $k)) { continue; }
     $v = [];
     foreach ($res as $r) { if (isset($r['events'][$k])) { $v[] = $r['events'][$k]; } }
     printf("  %-18s %7.1f  (%d/%d)\n", $k, med($v), count($v), $N);

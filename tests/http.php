@@ -297,6 +297,9 @@ test('HTTP v8 buy_seed : succes, 409 x5 dans l ordre, CSRF, GET sans effet, FR',
     $r = http('GET', "$base/api.php?action=buy_seed&plant=lucky_clover", null, [], $jar); eq(200, $r['code']); eq(0, $r['json']['state']['money'], 'GET sans effet');
     // etat riche : import (argent 120, stock 2, trefle decouvert)
     $code = codeArr(base7(['money' => 120, 'discovered' => ['clover' => true, 'lucky_clover' => true], 'seeds' => ['lucky_clover' => 2]]));
+    eq(200, act($base, $tok, ['action' => 'import', 'data' => $code], $J7, $jar)['code']);
+    $r = $by('lucky_clover'); eq(409, $r['code']); eq('seed_shop_locked', $r['json']['error'], 'vente non debloquee'); eq(120, $r['json']['state']['money']);
+    $code = codeArr(base7(['money' => 120, 'discovered' => ['clover' => true, 'lucky_clover' => true], 'seeds' => ['lucky_clover' => 2], 'upgrades' => ['seed_shop' => 1]]));
     eq(200, act($base, $tok, ['action' => 'import', 'data' => $code], $J7, $jar)['code'], 'import prepare');
     $s = gstate($base, $jar)['json']['state']; eq(50, $s['plants_catalog']['lucky_clover']['seed_price']); eq(1000000, $s['max_count']);
     $r = $by('lucky_clover'); eq(200, $r['code'], $r['body']); eq(true, $r['json']['ok']); eq(70, $r['json']['state']['money']); eq(3, $r['json']['state']['seeds']['lucky_clover']); ok(!array_key_exists('seed_gained', $r['json']), 'pas de seed_gained');
@@ -306,10 +309,10 @@ test('HTTP v8 buy_seed : succes, 409 x5 dans l ordre, CSRF, GET sans effet, FR',
     $r = act($base, $tok, ['action' => 'buy_seed', 'plant' => 'lucky_clover'], lang_h('fr'), $jar); eq('Pas assez d\'argent.', $r['json']['message']);
     $r = act($base, $tok, ['action' => 'buy_seed', 'plant' => 'clover'], lang_h('fr'), $jar); eq("Cette graine n'est pas en vente.", $r['json']['message']);
     // stock max : inventory_full sans debit (a 0 $ aussi)
-    $code = codeArr(base7(['money' => 0, 'discovered' => ['clover' => true, 'lucky_clover' => true], 'seeds' => ['lucky_clover' => 1000000]]));
+    $code = codeArr(base7(['money' => 0, 'discovered' => ['clover' => true, 'lucky_clover' => true], 'seeds' => ['lucky_clover' => 1000000], 'upgrades' => ['seed_shop' => 1]]));
     eq(200, act($base, $tok, ['action' => 'import', 'data' => $code], $J7, $jar)['code']);
     $r = $by('lucky_clover'); eq(409, $r['code']); eq('inventory_full', $r['json']['error']); eq(0, $r['json']['state']['money']);
-    $code = codeArr(base7(['money' => 500, 'discovered' => ['clover' => true, 'lucky_clover' => true], 'seeds' => ['lucky_clover' => 1000000]]));
+    $code = codeArr(base7(['money' => 500, 'discovered' => ['clover' => true, 'lucky_clover' => true], 'seeds' => ['lucky_clover' => 1000000], 'upgrades' => ['seed_shop' => 1]]));
     act($base, $tok, ['action' => 'import', 'data' => $code], $J7, $jar);
     $r = $by('lucky_clover'); eq('inventory_full', $r['json']['error']); eq(500, $r['json']['state']['money'], 'pas de debit au stock max');
     // 413 corps trop gros

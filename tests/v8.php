@@ -7,7 +7,8 @@ use Game\{Rules, GameState, Engine, SaveCodec};
 
 $real8 = \Http\Boot::catalog();
 $T8 = 1000000.0;
-function st8(array $over = []): GameState { global $real8, $T8; return mk($real8, $T8, $over); }
+// Achat de graines ouvert par defaut (une amelioration par plante) ; le verrou est teste a part.
+function st8(array $over = []): GameState { global $real8, $T8; $over['upgrades'] = ($over['upgrades'] ?? []) + ['seed_shop' => 1, 'sunflower_shop' => 1, 'moon_lily_shop' => 1, 'golden_orchid_shop' => 1, 'lotus_shop' => 1]; return mk($real8, $T8, $over); }
 const DISC8 = ['clover' => true, 'lucky_clover' => true];
 
 test('v8 buySeed : succes (50 $ => -50, +1 graine), sans RNG, sans seed_gained', function () use ($real8, $T8) {

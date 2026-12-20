@@ -17,6 +17,7 @@ export function formatEffect(unit, value) {
   if (unit === 'seconds') return formatHMS(v);
   if (unit === 'size') return `${v}x${v}`;
   if (unit === 'count') return String(v);
+  if (unit === 'lock') return v > 0 ? T.unitOpen : T.unitLocked;
   if (unit === 'gardener') return T.gardenerRank(v);
   if (unit === 'bonus_pct') return T.fmtBonus(v);
   if (unit === 'bp') return T.fmtPct(Number((v / 100).toFixed(2)));

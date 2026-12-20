@@ -33,6 +33,7 @@ final class StateView
         'unsupported_media_type' => 'Unsupported content type.',
         'server_error' => 'Internal server error.',
         'not_for_sale' => 'This seed is not for sale.',
+        'seed_shop_locked' => 'Unlock this plant\'s seed sale first.',
         'import_too_large' => 'Save code too large.',
         'import_bad_format' => 'Invalid save code format.',
         'import_bad_checksum' => 'The save code is corrupted or was copied incorrectly.',
@@ -74,6 +75,7 @@ final class StateView
         'unsupported_media_type' => 'Type de contenu non pris en charge.',
         'server_error' => 'Erreur interne du serveur.',
         'not_for_sale' => "Cette graine n'est pas en vente.",
+        'seed_shop_locked' => "Débloquez d'abord la vente de graines de cette plante.",
         'import_too_large' => 'Code de sauvegarde trop volumineux.',
         'import_bad_format' => 'Format du code de sauvegarde invalide.',
         'import_bad_checksum' => 'Le code de sauvegarde est corrompu ou mal copié.',
@@ -298,7 +300,7 @@ final class StateView
                     'wilt_seconds' => Rules::wiltSeconds($cat, $s, $id),
                     'sell_price' => $p['sell_price'],
                     'seed_free' => $p['seed_free'],
-                    'seed_price' => $p['seed_price'],
+                    'seed_price' => Rules::seedShopOpen($cat, $s, (string)$id) ? $p['seed_price'] : null,
                     'seed_chance' => $p['seed_chance'],
                     'seed_chance_effective' => Rules::seedChancePct($cat, $s, $id),
                     'sell_bonus_pct' => Rules::sellBonusPct($cat, $s, $id),
@@ -358,11 +360,12 @@ final class StateView
                         'plant_id' => $plantId,
                         'plant_name' => isset($s->discovered[$plantId]) ? Locale::text($cat['plants'][$plantId]['name'], $lang) : '???',
                     ],
-                'unit' => ['grow_time_pct' => 'seconds', 'sell_price_pct' => 'bonus_pct', 'mutation_chance_bp' => 'bp', 'seed_chance_pct' => 'pct', 'grid_size' => 'size', 'extra_garden' => 'count', 'gardener' => 'gardener', 'wilt_time_pct' => 'bonus_pct'][$e['type']],
+                'unit' => ['grow_time_pct' => 'seconds', 'sell_price_pct' => 'bonus_pct', 'mutation_chance_bp' => 'bp', 'seed_chance_pct' => 'pct', 'grid_size' => 'size', 'extra_garden' => 'count', 'gardener' => 'gardener', 'wilt_time_pct' => 'bonus_pct', 'seed_shop' => 'lock'][$e['type']],
                 'current' => Rules::effectValue($cat, $s, $id),
                 'next' => $nextVal,
                 'next_cost' => $next,
                 'next_locked' => $nextLocked,
+                'next_lock_kind' => $nextLocked ? Rules::levelLockKind($cat, $s, $id, $level + 1) : null,
             ];
         }
         return [

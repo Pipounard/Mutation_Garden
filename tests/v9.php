@@ -8,6 +8,7 @@ use Game\{Rules, GameState, Engine, SaveCodec};
 $real9 = \Http\Boot::catalog();
 // Les tests du moteur generique gardent les motifs v9 d origine (melanges, rotations 4, 5x5) ; le vrai catalogue est verifie a part.
 $real9['mutations'] = require __DIR__ . '/fixtures/mutations_v9_legacy.php';
+unset($real9['upgrades']['grid_size']['level_requires']); // palier lie au plan du lotus, absent de ces motifs ; verifie avec $cat9Live (test v12)
 $cat9Live = \Http\Boot::catalog();
 $T9 = 1000000.0;
 const MATURE_OFF = [-1000.0, -500.0, 600];
@@ -97,7 +98,7 @@ test('v9 jardins : garden_out_of_range avant cell_out_of_range, jardin 1 sans am
 });
 test('v9 agrandissement de grille : re-mappage (ligne,colonne), rien perdu, 2 jardins, nouvelles cases vides', function () use ($real9, $T9) {
     $L = m9('lucky_clover', $T9);
-    $s = st9(['discovered' => SUN, 'money' => 100000, 'plants' => ['sunflower' => 100], 'upgrades' => ['second_garden' => 1],
+    $s = st9(['discovered' => SUN + ['moon_lily' => true, 'golden_orchid' => true, 'celestial_lotus' => true], 'money' => 100000, 'plants' => ['sunflower' => 100], 'upgrades' => ['second_garden' => 1],
         'gardens' => [gridN(3, [0 => $L, 4 => m9('clover', $T9), 8 => $L]), gridN(3, [5 => $L])], 'mut_last' => $T9]);
     $r = Engine::buyUpgrade($s, $real9, $T9, 'grid_size', boom()); ok($r->ok, (string)$r->error);
     $n = $r->state; eq(4, $n->gridSize); eq(16, count($n->gardens[0])); eq(16, count($n->gardens[1]));
@@ -107,9 +108,28 @@ test('v9 agrandissement de grille : re-mappage (ligne,colonne), rien perdu, 2 ja
     $r2 = Engine::buyUpgrade($n, $real9, $T9, 'grid_size', boom()); ok($r2->ok); eq(5, $r2->state->gridSize); eq('clover', $r2->state->gardens[0][6]['plant'], '(1,1) -> 6 en 5x5');
     eq('max_level', Engine::buyUpgrade($r2->state, $real9, $T9, 'grid_size', boom())->error);
     // second_garden : jardin vide de la taille courante
-    $g = Engine::buyUpgrade(st9(['discovered' => SUN, 'money' => 100000, 'plants' => ['sunflower' => 100], 'upgrades' => ['grid_size' => 1], 'mut_last' => $T9]), $real9, $T9, 'second_garden', boom());
+    $g = Engine::buyUpgrade(st9(['discovered' => SUN + ['moon_lily' => true, 'golden_orchid' => true, 'celestial_lotus' => true], 'money' => 100000, 'plants' => ['sunflower' => 100], 'upgrades' => ['grid_size' => 1], 'mut_last' => $T9]), $real9, $T9, 'second_garden', boom());
     ok($g->ok); eq(2, count($g->state->gardens)); eq(16, count($g->state->gardens[1])); ok(array_filter($g->state->gardens[1]) === []);
     eq('max_level', Engine::buyUpgrade($g->state, $real9, $T9, 'second_garden', boom())->error);
+});
+test('v12 paliers : 4x4 au tournesol, second jardin au lys lunaire, 5x5 avec le plan du lotus', function () use ($cat9Live, $T9) {
+    $real9 = $cat9Live;
+    $buy = fn(array $disc, array $ups, string $u) => Engine::buyUpgrade(st9(['discovered' => $disc, 'money' => 1000000, 'plants' => ['sunflower' => 100], 'upgrades' => $ups, 'mut_last' => $T9]), $real9, $T9, $u, boom());
+    $lys = SUN + ['moon_lily' => true]; $orc = $lys + ['golden_orchid' => true];
+    ok($buy(SUN, [], 'grid_size')->ok, '4x4 des le tournesol'); eq('locked', $buy(SUN, [], 'second_garden')->error);
+    ok($buy($lys, [], 'second_garden')->ok, 'second jardin au lys'); eq('locked', $buy($lys, ['grid_size' => 1], 'grid_size')->error, '5x5 trop tot');
+    eq('locked', $buy($orc, ['grid_size' => 1], 'grid_size')->error, 'orchidee sans plan : encore verrouille');
+    // pas de blocage definitif : le plan du lotus s'achete en 4x4 (marche ouvert), puis le 5x5 s'ouvre, puis la recette tient
+    $s = st9(['discovered' => $orc, 'money' => 1000000, 'plants' => ['sunflower' => 100, 'golden_orchid' => 5], 'upgrades' => ['grid_size' => 1], 'mut_last' => $T9]);
+    $r = Engine::openMarket($s, $real9, $T9, boom()); ok($r->ok, 'marche ouvert : ' . (string)$r->error);
+    $r = Engine::buyBlueprint($r->state->with(['tokens' => 500]), $real9, $T9, Rules::opaqueRecipe($real9, 'celestial_alignment'), boom()); ok($r->ok, 'plan du lotus en 4x4 : ' . (string)$r->error);
+    $r = Engine::buyUpgrade($r->state, $real9, $T9, 'grid_size', boom()); ok($r->ok, '5x5 debloque par le plan'); eq(5, $r->state->gridSize);
+    ok(Rules::patternMinGrid($real9['mutations']['celestial_alignment']['pattern']) <= 5, 'la recette du lotus tient en 5x5');
+    ok($buy($orc + ['celestial_lotus' => true], ['grid_size' => 1], 'grid_size')->ok, 'lotus deja decouvert : 5x5 accessible sans plan');
+    $c = $real9; $c['upgrades']['grid_size']['level_requires'][2] = [['type' => 'blueprint', 'recipe' => 'inconnu']]; $ko = false; try { Rules::validateCatalog($c); } catch (\Throwable) { $ko = true; } ok($ko, 'recette inconnue refusee');
+    $v = (string)json_encode(((array)\View\StateView::build(st9(['discovered' => SUN, 'upgrades' => ['grid_size' => 1]]), $real9, $T9, 'en'))['upgrades']);
+    ok(str_contains($v, '"next_locked":true') && str_contains($v, '"next_lock_kind":"blueprint"') && !preg_match('/orchid|moon_lily|Moon Lily|lotus|celestial/i', $v), 'palier verrouille sans nommer la plante');
+    $old = st9(['discovered' => SUN, 'upgrades' => ['grid_size' => 2, 'second_garden' => 1], 'mut_last' => $T9]); eq(5, $old->gridSize, 'partie existante : 5x5 conserve'); eq(2, count($old->gardens));
 });
 test('v9 ameliorations de structure : verrouillees tant que sunflower non decouvert (absentes du state)', function () use ($real9, $T9) {
     $s = st9(['money' => 1000000, 'plants' => ['sunflower' => 50]]);
@@ -480,4 +500,39 @@ test('v10 fuite : wilt_time verrouillee absente du state, apparait apres decouve
     $v2 = (array)\View\StateView::build(mk($c, $T, ['upgrades' => ['wilt_time' => 2], 'discovered' => $d]), $c, $T)['plants_catalog'];
     eq(1200, $v2['clover']['wilt_seconds'], 'effectif niveau 2'); eq(null, $v2['golden_orchid']['wilt_seconds']);
     $und = json_encode($v2['moon_lily'] + $v2['golden_orchid']); ok(!str_contains($und, '540') && !str_contains($und, '480'), 'aucune duree de plante non decouverte');
+});
+test('v12 vente de graines plante par plante : verrou, prix masque, deblocage isole, sans blocage', function () use ($cat9Live, $T9) {
+    $c = $cat9Live; $shops = [];
+    foreach ($c['upgrades'] as $id => $u) { if ($u['effect']['type'] === 'seed_shop') { $shops[$u['effect']['plant']] = $id; } }
+    eq(array_values(array_filter(array_keys($c['plants']), fn($p) => !$c['plants'][$p]['seed_free'])), array_keys($shops), 'une vente par plante payante');
+    $prevMoney = 0; $disc = [];
+    foreach (array_keys($c['plants']) as $p) { $disc[$p] = true; }
+    foreach ($shops as $p => $id) {
+        $u = $c['upgrades'][$id]; $cost = $u['cost'];
+        eq([$p], array_keys($cost['plants']), "$id : se paie avec la plante elle-meme (jamais de blocage)"); ok($cost['plants'][$p] >= 2);
+        ok($cost['money'] >= 1000 && $cost['money'] > $prevMoney, "$id : cout eleve et croissant"); $prevMoney = $cost['money'];
+        eq([['type' => 'discovered', 'plant' => $p]], $u['requires']);
+        $price = $c['plants'][$p]['seed_price'];
+        $s = mk($c, $T9, ['discovered' => $disc, 'money' => $cost['money'] + $price, 'plants' => $cost['plants'], 'mut_last' => $T9]);
+        $r = Engine::buySeed($s, $c, $T9, $p, boom()); eq('seed_shop_locked', $r->error, $p); eq($s->money, $r->state->money); eq(0, $r->state->seeds[$p]);
+        $v = toA(\View\StateView::build($s, $c, $T9, 'en')); eq(null, $v['plants_catalog'][$p]['seed_price'], 'prix masque');
+        eq('lock', $v['upgrades'][$id]['unit']); eq($p, $v['upgrades'][$id]['target']['plant_id'], 'rangee avec sa plante');
+        $few = mk($c, $T9, ['discovered' => $disc, 'money' => $cost['money'], 'plants' => [$p => $cost['plants'][$p] - 1], 'mut_last' => $T9]);
+        ok(!Engine::buyUpgrade($few, $c, $T9, $id, boom())->ok, 'plantes insuffisantes');
+        $poor = mk($c, $T9, ['discovered' => $disc, 'money' => $cost['money'] - 1, 'plants' => $cost['plants'], 'mut_last' => $T9]);
+        ok(!Engine::buyUpgrade($poor, $c, $T9, $id, boom())->ok, 'argent insuffisant');
+        $b = Engine::buyUpgrade($s, $c, $T9, $id, boom()); ok($b->ok, (string)$b->error); eq($price, $b->state->money); eq(0, $b->state->plants[$p]);
+        eq('max_level', Engine::buyUpgrade($b->state, $c, $T9, $id, boom())->error);
+        $g = Engine::buySeed($b->state, $c, $T9, $p, boom()); ok($g->ok, "$p achetable"); eq(1, $g->state->seeds[$p]);
+        $pc = toA(\View\StateView::build($b->state, $c, $T9, 'en'))['plants_catalog'];
+        foreach ($shops as $q => $_) { eq($q === $p ? $price : null, $pc[$q]['seed_price'], "$id n'ouvre que $p ($q)"); }
+        // plante non decouverte : amelioration verrouillee et invisible
+        $d2 = $disc; unset($d2[$p]); $h = mk($c, $T9, ['discovered' => $d2, 'money' => 999999, 'mut_last' => $T9]);
+        eq('locked', Engine::buyUpgrade($h, $c, $T9, $id, boom())->error); ok(!isset(toA(\View\StateView::build($h, $c, $T9, 'en'))['upgrades'][$id]), "$id invisible");
+        // plante sans amelioration de vente au catalogue : achat toujours ouvert
+        $c2 = $c; unset($c2['upgrades'][$id]); ok(Rules::seedShopOpen($c2, $s, $p));
+    }
+    $thr = function (array $x): bool { try { Rules::validateCatalog($x); return false; } catch (\InvalidArgumentException $e) { return true; } };
+    $x = $c; $x['upgrades']['seed_shop']['effect']['plant'] = 'clover'; ok($thr($x), 'vente sur plante gratuite'); $x = $c; $x['upgrades']['seed_shop']['max_level'] = 2; ok($thr($x), 'max_level 2');
+    $x = $c; unset($x['upgrades']['seed_shop']['effect']['plant']); ok($thr($x), 'plante manquante');
 });

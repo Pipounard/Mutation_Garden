@@ -260,6 +260,9 @@ final class Engine
         if ($p['seed_free'] || $p['seed_price'] === null) {
             return self::fail($s, 'not_for_sale');
         }
+        if (!Rules::seedShopOpen($cat, $s, $plantId)) {
+            return self::fail($s, 'seed_shop_locked');
+        }
         if (($s->seeds[$plantId] ?? 0) >= Rules::MAX_COUNT) {
             return self::fail($s, 'inventory_full');
         }

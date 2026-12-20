@@ -7,6 +7,7 @@ $cat = \Http\Boot::catalog();
 $lang = \Game\Locale::pick($argv[1] ?? null);
 $T = 1000000.0;
 $mk = function (array $over) use ($cat, $T, $lang): array {
+    if ($over !== []) { $over['upgrades'] = ($over['upgrades'] ?? []) + ['seed_shop' => 1]; }   // vente de graines de lucky_clover ouverte
     $s = GameState::fromArray(array_replace(GameState::new($cat, $T)->toArray(), $over), $cat, $T);
     return json_decode((string)json_encode(\View\StateView::build($s, $cat, $T, $lang)), true);
 };

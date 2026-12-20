@@ -89,6 +89,7 @@ $MSG7 = [
     'import_bad_json' => ['The save code content is unreadable.', 'Le contenu du code de sauvegarde est illisible.'],
     'import_unsupported_version' => ['This save version is not supported.', "Cette version de sauvegarde n'est pas prise en charge."],
     'import_invalid_state' => ['The save data is invalid.', 'Les données de sauvegarde sont invalides.'],
+    'seed_shop_locked' => ["Unlock this plant's seed sale first.", "Débloquez d'abord la vente de graines de cette plante."],
     'not_for_sale' => ['This seed is not for sale.', "Cette graine n'est pas en vente."],
     'garden_out_of_range' => ['This garden does not exist.', "Ce jardin n'existe pas."],
     'unknown_recipe' => ['Unknown plan.', 'Plan inconnu.'],

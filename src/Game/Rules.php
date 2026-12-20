@@ -38,6 +38,7 @@ final class Rules
         'extra_garden' => null,
         'gardener' => null,
         'wilt_time_pct' => null,
+        'seed_shop' => 'plant',
     ];
     private const EFFECT_LIMIT = [
         'grow_time_pct' => 'min_grow_seconds',
@@ -48,6 +49,7 @@ final class Rules
         'extra_garden' => null,
         'gardener' => null,
         'wilt_time_pct' => null,
+        'seed_shop' => null,
     ];
 
     /** @return array{sum:int, limit:?int} somme per_level*niveau ; limite la plus stricte (plancher max, plafond min) */
@@ -147,7 +149,23 @@ final class Rules
             'extra_garden' => 1 + (int)$e['per_level'] * ($s->upgrades[$upgradeId] ?? 0),
             'gardener' => min(3, (int)$e['per_level'] * ($s->upgrades[$upgradeId] ?? 0)),
             'wilt_time_pct' => (int)$e['per_level'] * ($s->upgrades[$upgradeId] ?? 0),
+            'seed_shop' => min(1, (int)($s->upgrades[$upgradeId] ?? 0)),
         };
+    }
+
+    /** L'achat des graines de cette plante est-il ouvert ? Oui si le catalogue n'a pas d'amélioration seed_shop pour elle. */
+    public static function seedShopOpen(array $cat, GameState $s, string $plantId): bool
+    {
+        $exists = false;
+        foreach ($cat['upgrades'] as $id => $u) {
+            if (($u['effect']['type'] ?? null) === 'seed_shop' && $u['effect']['plant'] === $plantId) {
+                if (($s->upgrades[(string)$id] ?? 0) > 0) {
+                    return true;
+                }
+                $exists = true;
+            }
+        }
+        return !$exists;
     }
 
     /** Somme per_level*niveau des améliorations structurelles du type donné. */
@@ -329,11 +347,22 @@ final class Rules
     public static function levelUnlocked(array $cat, GameState $s, string $upgradeId, int $level): bool
     {
         foreach ($cat['upgrades'][$upgradeId]['level_requires'][$level] ?? [] as $cond) {
-            if (!self::requirementMet($cond, $s)) {
+            if (!self::requirementMet($cond, $s, $cat)) {
                 return false;
             }
         }
         return true;
+    }
+
+    /** Ce qui manque au niveau suivant, sans nommer ni plante ni plan : 'blueprint', 'discovery' ou null. */
+    public static function levelLockKind(array $cat, GameState $s, string $upgradeId, int $level): ?string
+    {
+        foreach ($cat['upgrades'][$upgradeId]['level_requires'][$level] ?? [] as $cond) {
+            if (!self::requirementMet($cond, $s, $cat)) {
+                return $cond['type'] === 'blueprint' ? 'blueprint' : 'discovery';
+            }
+        }
+        return null;
     }
 
     /** Niveau du Jardinier (0 = pas de Jardinier). */
@@ -547,13 +576,17 @@ final class Rules
         return $out;
     }
 
-    public static function requirementMet(array $cond, GameState $s): bool
+    /** 'blueprint' (level_requires seulement) : plan possédé, ou plante du plan déjà découverte. */
+    public static function requirementMet(array $cond, GameState $s, array $cat = []): bool
     {
         switch ($cond['type'] ?? null) {
             case 'discovered':
                 return isset($s->discovered[(string)($cond['plant'] ?? '')]);
             case 'upgrade_level':
                 return ($s->upgrades[(string)($cond['upgrade'] ?? '')] ?? 0) >= (int)($cond['min'] ?? PHP_INT_MAX);
+            case 'blueprint':
+                $rid = (string)($cond['recipe'] ?? '');
+                return in_array($rid, $s->blueprints, true) || isset($s->discovered[(string)($cat['mutations'][$rid]['result'] ?? '')]);
         }
         return false;
     }
@@ -564,7 +597,7 @@ final class Rules
             return false;
         }
         foreach ($cat['upgrades'][$upgradeId]['requires'] ?? [] as $cond) {
-            if (!self::requirementMet($cond, $s)) {
+            if (!self::requirementMet($cond, $s, $cat)) {
                 return false;
             }
         }
@@ -743,6 +776,9 @@ final class Rules
             } elseif (!is_string($tv) || !isset($cat[$tk === 'plant' ? 'plants' : 'mutations'][$tv]) || !$posInt($e['per_level'] ?? null)) {
                 $bad("amélioration $id: effect");
             }
+            if ($type === 'seed_shop' && ($cat['plants'][$tv]['seed_free'] || ($u['max_level'] ?? null) !== 1)) {
+                $bad("amélioration $id: seed_shop");
+            }
             if ($type === 'seed_chance_pct' && $cat['plants'][$tv]['seed_free']) {
                 $bad("amélioration $id: seed_chance_pct sur seed_free");
             }
@@ -815,8 +851,9 @@ final class Rules
                         $bad("amélioration $id: level_requires");
                     }
                     foreach ($conds as $c) {
-                        $okc = is_array($c) && (($c['type'] ?? null) === 'discovered' ? isset($cat['plants'][$c['plant'] ?? ''])
-                            : (($c['type'] ?? null) === 'upgrade_level' && isset($cat['upgrades'][$c['upgrade'] ?? '']) && is_int($c['min'] ?? null)));
+                        $okc = is_array($c) && (($c['type'] ?? null) === 'blueprint' ? is_string($c['recipe'] ?? null) && isset($cat['mutations'][$c['recipe']]['blueprint'])
+                            : (($c['type'] ?? null) === 'discovered' ? isset($cat['plants'][$c['plant'] ?? ''])
+                            : (($c['type'] ?? null) === 'upgrade_level' && isset($cat['upgrades'][$c['upgrade'] ?? '']) && is_int($c['min'] ?? null))));
                         if (!$okc) {
                             $bad("amélioration $id: level_requires");
                         }

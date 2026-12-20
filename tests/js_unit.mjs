@@ -229,7 +229,7 @@ if (scen) {
     // decouverte en cours de partie : le groupe lucky apparait, puis (retour arriere artificiel) disparait
     sh.render(scen.lucky);
     eq(['shop_up__garden', 'shop_up_clover', 'shop_up_lucky_clover'], upGroups(sh.rootEl), 'lucky : groupes (dont Terreau durable)');
-    eq(5, cards(sh.rootEl).length, 'lucky : clover_speed + lucky_speed/seed/mutation');
+    eq(6, cards(sh.rootEl).length, 'lucky : clover_speed + lucky_speed/seed/mutation + vente de graines + terreau');
     ok(!/Four-Leaf Clover Price/.test(sh.rootEl.textContent), 'lucky : lucky_price encore masquee (lucky_speed 0)');
     ok(hintVisible(sh.rootEl), 'lucky : indice encore visible (2 verrouillees)');
     sh.render(scen.fresh);
@@ -242,13 +242,13 @@ if (scen) {
     const sh = await fresh();
     sh.render(scen.lucky_speed1);
     ok(!/Four-Leaf Clover Price/.test(sh.rootEl.textContent), 'lucky_speed 1 : lucky_price masquee');
-    eq(5, cards(sh.rootEl).length, 'lucky_speed 1 : 5 cartes');
+    eq(6, cards(sh.rootEl).length, 'lucky_speed 1 : 6 cartes');
     sh.render(scen.lucky_speed2);
     ok(/Four-Leaf Clover Price/.test(sh.rootEl.textContent), 'lucky_speed 2 : lucky_price visible');
-    eq(6, cards(sh.rootEl).length, 'lucky_speed 2 : 6 cartes (clover_price encore verrouillee)');
+    eq(7, cards(sh.rootEl).length, 'lucky_speed 2 : 7 cartes (clover_price encore verrouillee)');
     ok(hintVisible(sh.rootEl), 'lucky_speed 2 : indice visible');
     sh.render(scen.full);
-    eq(7, cards(sh.rootEl).length, 'full : 7 cartes');
+    eq(8, cards(sh.rootEl).length, 'full : 8 cartes');
     ok(hintVisible(sh.rootEl), 'full : indice visible (ameliorations v9 verrouillees jusqu au tournesol)');
     eq([], frenchHits(sh.rootEl.textContent + attrText(sh.rootEl)), 'full : aucun francais');
     // textes de cartes : effet "a -> b", niveau anglais

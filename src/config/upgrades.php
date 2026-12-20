@@ -171,12 +171,17 @@ return [
         'requires' => [['type' => 'discovered', 'plant' => 'golden_orchid']],
         'cost' => ['plants' => ['golden_orchid' => 2], 'money' => 18000],
     ],
+    // Paliers espacés : 4x4 au tournesol, second jardin au lys lunaire, 5x5 avec le plan du lotus.
+    // Le 5x5 ne peut pas attendre la découverte du lotus : la recette du lotus exige une grille 5x5.
     'grid_size' => [
         'name' => ['en' => 'Garden Size', 'fr' => 'Taille du jardin'],
         'description' => ['en' => 'Expands every garden to 4x4, then 5x5', 'fr' => 'Agrandit chaque jardin en 4x4, puis 5x5'],
         'effect' => ['type' => 'grid_size', 'per_level' => 1],
         'max_level' => 2,
         'requires' => [['type' => 'discovered', 'plant' => 'sunflower']],
+        'level_requires' => [
+            2 => [['type' => 'blueprint', 'recipe' => 'celestial_alignment']],
+        ],
         'cost' => ['plants' => ['sunflower' => 2], 'money' => 400],
     ],
     'second_garden' => [
@@ -184,8 +189,50 @@ return [
         'description' => ['en' => 'Unlocks a second, independent garden', 'fr' => 'Débloque un second jardin indépendant'],
         'effect' => ['type' => 'extra_garden', 'per_level' => 1],
         'max_level' => 1,
-        'requires' => [['type' => 'discovered', 'plant' => 'sunflower']],
+        'requires' => [['type' => 'discovered', 'plant' => 'moon_lily']],
         'cost' => ['plants' => ['sunflower' => 8], 'money' => 3000],
+    ],
+    // Achat de graines : une amélioration par plante, payée en argent et avec cette plante (obtenue par récolte ou mutation).
+    // 'seed_shop' (trèfle à 4 feuilles) garde son identifiant d'origine.
+    'seed_shop' => [
+        'name' => ['en' => 'Four-Leaf Clover Seed Sale', 'fr' => 'Vente de graines de trèfle à 4 feuilles'],
+        'description' => ['en' => 'Lets you buy Four-Leaf Clover seeds in the shop', 'fr' => 'Permet d\'acheter des graines de trèfle à 4 feuilles dans la boutique'],
+        'effect' => ['type' => 'seed_shop', 'plant' => 'lucky_clover', 'per_level' => 1],
+        'max_level' => 1,
+        'requires' => [['type' => 'discovered', 'plant' => 'lucky_clover']],
+        'cost' => ['plants' => ['lucky_clover' => 8], 'money' => 1000],
+    ],
+    'sunflower_shop' => [
+        'name' => ['en' => 'Sunflower Seed Sale', 'fr' => 'Vente de graines de tournesol'],
+        'description' => ['en' => 'Lets you buy Sunflower seeds in the shop', 'fr' => 'Permet d\'acheter des graines de tournesol dans la boutique'],
+        'effect' => ['type' => 'seed_shop', 'plant' => 'sunflower', 'per_level' => 1],
+        'max_level' => 1,
+        'requires' => [['type' => 'discovered', 'plant' => 'sunflower']],
+        'cost' => ['plants' => ['sunflower' => 6], 'money' => 2500],
+    ],
+    'moon_lily_shop' => [
+        'name' => ['en' => 'Moon Lily Seed Sale', 'fr' => 'Vente de graines de lys lunaire'],
+        'description' => ['en' => 'Lets you buy Moon Lily seeds in the shop', 'fr' => 'Permet d\'acheter des graines de lys lunaire dans la boutique'],
+        'effect' => ['type' => 'seed_shop', 'plant' => 'moon_lily', 'per_level' => 1],
+        'max_level' => 1,
+        'requires' => [['type' => 'discovered', 'plant' => 'moon_lily']],
+        'cost' => ['plants' => ['moon_lily' => 4], 'money' => 15000],
+    ],
+    'golden_orchid_shop' => [
+        'name' => ['en' => 'Golden Orchid Seed Sale', 'fr' => 'Vente de graines d\'orchidée dorée'],
+        'description' => ['en' => 'Lets you buy Golden Orchid seeds in the shop', 'fr' => 'Permet d\'acheter des graines d\'orchidée dorée dans la boutique'],
+        'effect' => ['type' => 'seed_shop', 'plant' => 'golden_orchid', 'per_level' => 1],
+        'max_level' => 1,
+        'requires' => [['type' => 'discovered', 'plant' => 'golden_orchid']],
+        'cost' => ['plants' => ['golden_orchid' => 3], 'money' => 50000],
+    ],
+    'lotus_shop' => [
+        'name' => ['en' => 'Celestial Lotus Seed Sale', 'fr' => 'Vente de graines de lotus céleste'],
+        'description' => ['en' => 'Lets you buy Celestial Lotus seeds in the shop', 'fr' => 'Permet d\'acheter des graines de lotus céleste dans la boutique'],
+        'effect' => ['type' => 'seed_shop', 'plant' => 'celestial_lotus', 'per_level' => 1],
+        'max_level' => 1,
+        'requires' => [['type' => 'discovered', 'plant' => 'celestial_lotus']],
+        'cost' => ['plants' => ['celestial_lotus' => 2], 'money' => 150000],
     ],
     // Jardinier : récolte et replante automatiquement autour de lui (1, 5 puis 9 cases). Un seul par partie.
     'gardener' => [
