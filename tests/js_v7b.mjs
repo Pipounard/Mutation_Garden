@@ -469,6 +469,19 @@ const attrs = (r) => { let o = ''; const w = (n) => { for (const [k, v] of Objec
     eq(false, swallowed(9), 'panzoom : 9 px de tremblement = clic conserve'); eq(true, swallowed(40), 'panzoom : 40 px = glissement, clic avale'); eq(false, swallowed(0), 'panzoom : clic suivant intact');
     vp.dispatch('pointerdown', pm(0)); const tr = sg.style.getPropertyValue ? () => sg.style.getPropertyValue('transform') : () => JSON.stringify(sg.style);
     const before = tr(); vp.dispatch('pointermove', pm(200, 0)); eq(before, tr(), 'panzoom : bouton relache dehors, le jardin ne suit plus la souris');
+    { // recentrage anime : progressif, interrompu par un geste ; barre : monte puis se vide
+      const oldRaf = globalThis.requestAnimationFrame; let q = []; globalThis.requestAnimationFrame = (f) => q.push(f);
+      const run = (t) => { const a = q; q = []; a.forEach((f) => f(t)); };
+      const v = new FakeEl('div'), s = new FakeEl('div'); v.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 400 }); s.offsetWidth = 200; s.offsetHeight = 200;
+      const z = panZoom(v, s); const k = () => Number(/scale\(([\d.]+)\)/.exec(JSON.stringify(s.style))[1]);
+      z.fit(); eq(1.84, k(), 'panzoom : fit immediat'); z.zoomOut(); z.zoomOut(); const k0 = k(); z.recenter(); run(0); eq(k0, k(), 'recentrage : part de la vue courante');
+      run(175); ok(k() > k0 && k() < 1.84, 'recentrage : etape intermediaire'); run(350); ok(Math.abs(k() - 1.84) < 1e-9, 'recentrage : arrive a la vue ajustee'); eq(0, q.length, 'recentrage : animation terminee');
+      z.zoomOut(); z.recenter(); run(0); run(100); z.zoomOut(); const k1 = k(); run(200); eq(k1, k(), 'recentrage : un zoom l\'interrompt');
+      if (oldRaf) globalThis.requestAnimationFrame = oldRaf; else delete globalThis.requestAnimationFrame;
+      const { barWidth } = await imp('public/js/ui/garden.js', '?barre'); const c = { status: 'growing', planted_at: 0, ready_at: 100, wilt_at: 300 };
+      eq('50%', barWidth(c, 55), 'barre : pousse par crans'); c.status = 'mature'; eq('100%', barWidth(c, 100), 'barre : pleine a maturite'); eq('50%', barWidth(c, 200), 'barre : a moitie vide'); eq('0%', barWidth(c, 400), 'barre : vide au fletrissement');
+      eq('0%', barWidth({ ...c, status: 'wilted' }, 200), 'barre : fletrie'); eq('0%', barWidth(null, 0), 'barre : case vide');
+    }
     ok(/lastSeedPointer !== 'mouse'[\s\S]{0,40}preventDefault/.test(g), 'garden : pas de DnD HTML5 au toucher, DnD souris conserve'); ok(/key === 'Enter' \|\| e\.key === ' '/.test(g), 'garden : sachet armable au clavier');
     ok(/lp\.fired\) return/.test(g) && /lp\.cancel\(\)/.test(g), 'garden : exclusion drag / appui long');
     ok(/pointerType === 'mouse' && e\.button !== 0/.test(g), 'garden : drag jardinier souris bouton gauche seul');

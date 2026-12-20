@@ -67,7 +67,7 @@ export function initGarden(el, acts) {
     b.addEventListener('click', fn);
     return b;
   };
-  const zoomBar = h('div', { class: 'zoom-bar', role: 'group' }, zbtn('zoomOut', '−', pz.zoomOut), zbtn('zoomReset', '⌖', pz.fit), zbtn('zoomIn', '+', pz.zoomIn));
+  const zoomBar = h('div', { class: 'zoom-bar', role: 'group' }, zbtn('zoomOut', '−', pz.zoomOut), zbtn('zoomReset', '⌖', pz.recenter), zbtn('zoomIn', '+', pz.zoomIn));
   root.append(
     h(
       'div',
@@ -483,7 +483,7 @@ export function renderGarden(s) {
       ce.el.classList.toggle('wilted', c !== null && c.status === 'wilted');
       ce.name.textContent = c ? (s.plants_catalog[c.plant]?.name ?? c.plant) : '';
       ce.timer.textContent = c ? cellText(c, now) : '';
-      ce.fill.style.setProperty('width', c ? seg(c.status === 'growing' ? c.progress : c.status === 'mature' ? 1 : 0) : '0%');
+      ce.fill.style.setProperty('width', barWidth(c, now));
       ce.el.setAttribute('aria-label', c ? T.cellLabel(ce.name.textContent, c.status) : T.emptyCell);
       if (c) keys.add(refreshKey(g, i, c));
     });
@@ -503,9 +503,6 @@ function tickBars() {
       if (!c || !ce) return;
       let remaining;
       if (c.status === 'growing') {
-        const span = c.ready_at - c.planted_at;
-        const p = span > 0 ? Math.max(0, Math.min(1, (now - c.planted_at) / span)) : 1;
-        ce.fill.style.setProperty('width', seg(p));
         remaining = c.ready_at - now;
       } else if (c.status === 'mature') {
         remaining = c.wilt_at - now;
@@ -513,6 +510,7 @@ function tickBars() {
       } else {
         return;
       }
+      ce.fill.style.setProperty('width', barWidth(c, now));
       ce.timer.textContent = cellText(c, now);
       const key = refreshKey(g, i, c);
       if (remaining <= 0 && !refreshAsked.has(key)) {
@@ -523,9 +521,13 @@ function tickBars() {
   });
 }
 
-// Barre segmentée façon blocs rétro : 10 crans pleins.
-function seg(p) {
-  return `${Math.floor(Math.max(0, Math.min(1, p)) * 10) * 10}%`;
+// Barre d'une case : monte par crans de 10 % pendant la pousse, puis se vide en continu jusqu'au flétrissement.
+export function barWidth(c, now) {
+  if (!c) return '0%';
+  const ratio = (a, b) => (b > a ? Math.max(0, Math.min(1, (now - a) / (b - a))) : 1);
+  if (c.status === 'growing') return `${Math.floor(ratio(c.planted_at, c.ready_at) * 10) * 10}%`;
+  if (c.status === 'mature') return `${Math.round((1 - ratio(c.ready_at, c.wilt_at)) * 1000) / 10}%`;
+  return '0%';
 }
 
 // Relance une animation CSS courte (secousse à la plantation, flash doré à la mutation).

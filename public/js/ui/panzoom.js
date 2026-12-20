@@ -4,6 +4,10 @@ const MIN = 0.25; // assez petit pour voir deux jardins 5×5 entiers sur un tél
 const MAX = 2.5;
 export const DRAG_PX = 12; // en dessous, main ou doigt qui tremble : c'est un clic (récolte), pas un glissement
 const KEEP_PX = 80; // portion du jardin toujours visible
+const RECENTER_MS = 350; // durée du recentrage animé
+
+const canAnimate = () => typeof requestAnimationFrame === 'function'
+  && !(typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 export function panZoom(viewport, stage) {
   let scale = 1, x = 0, y = 0;
@@ -12,6 +16,7 @@ export function panZoom(viewport, stage) {
   const pts = new Map();
   let drag = null;
   let pinch = null;
+  let anim = 0; // recentrage en cours : un nouveau numéro l'interrompt
 
   const box = () => (viewport.getBoundingClientRect ? viewport.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 });
   const size = () => ({ w: stage.offsetWidth || 0, h: stage.offsetHeight || 0 });
@@ -27,6 +32,7 @@ export function panZoom(viewport, stage) {
   }
 
   function zoomAt(cx, cy, factor) {
+    anim += 1;
     const ns = Math.min(MAX, Math.max(MIN, scale * factor));
     x = cx - (cx - x) * (ns / scale);
     y = cy - (cy - y) * (ns / scale);
@@ -35,15 +41,44 @@ export function panZoom(viewport, stage) {
     apply();
   }
 
-  function fit() {
+  function fitted() {
     const r = box();
     const s = size();
-    if (!(r.width > 0 && s.w > 0)) return;
-    scale = Math.min(MAX, Math.max(MIN, Math.min(r.width / s.w, r.height / s.h) * 0.92));
-    x = (r.width - s.w * scale) / 2;
-    y = (r.height - s.h * scale) / 2;
+    if (!(r.width > 0 && s.w > 0)) return null;
+    const k = Math.min(MAX, Math.max(MIN, Math.min(r.width / s.w, r.height / s.h) * 0.92));
+    return { k, x: (r.width - s.w * k) / 2, y: (r.height - s.h * k) / 2 };
+  }
+
+  function fit() {
+    const to = fitted();
+    if (!to) return;
+    anim += 1;
+    ({ k: scale, x, y } = to);
     touched = false;
     apply();
+  }
+
+  // Bouton de recentrage : glisse vers la vue ajustée ; tout geste du joueur reprend la main.
+  function recenter() {
+    const to = fitted();
+    if (!to) return;
+    if (!canAnimate()) { fit(); return; }
+    const id = ++anim;
+    const from = { k: scale, x, y };
+    let t0 = null;
+    touched = false;
+    const step = (t) => {
+      if (id !== anim) return;
+      if (t0 === null) t0 = t;
+      const p = Math.min(1, (t - t0) / RECENTER_MS);
+      const e = p < 0.5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2; // départ et arrivée en douceur
+      scale = from.k + (to.k - from.k) * e;
+      x = from.x + (to.x - from.x) * e;
+      y = from.y + (to.y - from.y) * e;
+      apply();
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
 
   viewport.addEventListener('wheel', (e) => {
@@ -54,6 +89,7 @@ export function panZoom(viewport, stage) {
 
   viewport.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    anim += 1;
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     moved = false;
     if (pts.size === 1) drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: x, oy: y, on: false };
@@ -131,6 +167,7 @@ export function panZoom(viewport, stage) {
   };
   return {
     fit,
+    recenter,
     zoomIn: () => zoomAt(...center(), 1.25),
     zoomOut: () => zoomAt(...center(), 0.8),
   };
