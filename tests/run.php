@@ -135,10 +135,10 @@ test('growSeconds : niveaux 1..5 et plancher', function () use ($cat, $T) {
     eq(180, Rules::growSeconds($cat, mk($cat, $T, ['upgrades' => ['a_speed' => 5]]), 'b'), 'autre plante inchangee');
 });
 test('upgradeCost', function () use ($cat) {
-    $d = $cat['upgrades']['a_speed'];
-    for ($n = 1; $n <= 5; $n++) {
-        $c = Rules::upgradeCost($d, $n);
-        eq(10 * $n, $c['money'], "argent n=$n"); eq(2 * $n, $c['plants']['a'], "plantes n=$n");
+    // catalogue sans 'economy' : x1,5 par niveau, argent au multiple de 5, plantes arrondies au-dessus
+    foreach ([1 => [10, 2], [15, 3], [25, 5], [35, 7], [50, 11]] as $n => [$m, $q]) {
+        $c = Rules::upgradeCost($cat, 'a_speed', $n); eq($m, $c['money'], "argent n=$n"); eq($q, $c['plants']['a'], "plantes n=$n");
+        $r = Rules::refundCost($cat['upgrades']['a_speed'], $n); eq([10 * $n, 2 * $n], [$r['money'], $r['plants']['a']], "remboursement a l'ancien tarif n=$n");
     }
 });
 test('status / isMature / isWilted : bornes semi-ouvertes exactes', function () use ($T) {
@@ -608,7 +608,7 @@ test('buyUpgrade : niveaux 1..5, couts, puis max_level', function () use ($cat, 
     for ($n = 1; $n <= 5; $n++) {
         $r = Engine::buyUpgrade($s, $cat, $T, 'a_speed');
         ok($r->ok, "niveau $n : " . (string)$r->error);
-        $money -= 10 * $n; $plants -= 2 * $n;
+        $k = Rules::upgradeCost($cat, 'a_speed', $n); $money -= $k['money']; $plants -= $k['plants']['a'];
         eq($money, $r->state->money, "argent n=$n"); eq($plants, $r->state->plants['a'], "plantes n=$n");
         eq($n, $r->state->upgrades['a_speed']);
         $s = $r->state;

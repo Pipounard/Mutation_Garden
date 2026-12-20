@@ -22,6 +22,7 @@ let lastS = null;
 const DETAIL = {
   find: (s, id) => [...(s.market?.upgrades ?? []), ...(s.market?.mastery ?? [])].find((u) => u.id === id && !u.locked),
   cost: (s, cost) => T.costTokens(cost),
+  missing: (s, cost) => (cost > s.market.tokens ? T.costTokens(cost - s.market.tokens) : ''),
   can: (s, u) => u.can_buy,
   buy: (actions, id) => (lastS.market.mastery?.some((u) => u.id === id) ? actions.buyMastery(id) : actions.buyMarketUpgrade(id)),
 };
@@ -128,7 +129,7 @@ function upgradeCard(u, mastery, actions) {
       DETAIL.buy(actions, u.id);
     },
   });
-  updateUpgradeCard(c, u, { costText: u.next_cost === null ? T.max : T.costTokens(u.next_cost), affordable: u.can_buy });
+  updateUpgradeCard(c, u, { costText: u.next_cost === null ? T.max : T.costTokens(u.next_cost), affordable: u.can_buy, missing: u.next_cost === null ? '' : DETAIL.missing(lastS, u.next_cost) });
   c.btn.setAttribute('aria-label', u.next_cost === null ? T.max : T.marketBuyAria(u.name, T.costTokens(u.next_cost)));
   c.el.classList.add('market-up');
   c.el.classList.toggle('is-maxed', u.next_cost === null);

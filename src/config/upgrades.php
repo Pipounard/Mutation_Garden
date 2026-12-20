@@ -102,7 +102,7 @@ return [
         'max_level' => 3,
         'min_grow_seconds' => 150,
         'requires' => [['type' => 'discovered', 'plant' => 'moon_lily']],
-        'cost' => ['plants' => ['moon_lily' => 2], 'money' => 1200],
+        'cost' => ['plants' => ['moon_lily' => 2], 'money' => 2500],
     ],
     'moon_lily_price' => [
         'name' => ['en' => 'Moon Lily Price', 'fr' => 'Prix du lys lunaire'],
@@ -131,7 +131,7 @@ return [
         'max_level' => 2,
         'max_pct' => 100,
         'requires' => [['type' => 'discovered', 'plant' => 'moon_lily']],
-        'cost' => ['plants' => ['moon_lily' => 2], 'money' => 4000],
+        'cost' => ['plants' => ['moon_lily' => 2], 'money' => 6000],
     ],
     'golden_orchid_speed' => [
         'name' => ['en' => 'Golden Orchid Fertilizer', 'fr' => 'Engrais de l\'orchidée dorée'],

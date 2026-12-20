@@ -322,7 +322,7 @@ final class Engine
         if (!Rules::levelUnlocked($cat, $s, $upgradeId, $level + 1)) {
             return self::fail($s, 'locked');
         }
-        $cost = Rules::upgradeCost($up, $level + 1);
+        $cost = Rules::upgradeCost($cat, $upgradeId, $level + 1);
         if ($s->money < $cost['money']) {
             return self::fail($s, 'insufficient_funds');
         }

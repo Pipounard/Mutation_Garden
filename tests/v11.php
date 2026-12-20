@@ -489,7 +489,7 @@ test('v11 Mastery : limites absolues a Mastery maximale (croissance > 0, max_bp 
         $eff = Rules::effectiveMaxLevel($c11, $s, (string)$id); $t = $u['effect']['type'];
         eq($eff, $s->upgrades[$id], "$id importe au max effectif (pas d ecretage)");
         if ($t === 'seed_chance_pct') { eq($u['max_level'], $eff, "$id : famille seed exclue"); }
-        if ($t === 'grow_time_pct') { ok(Rules::growSeconds($c11, $s, $u['effect']['plant']) >= max(1, $u['min_grow_seconds']), "$id duree >= plancher > 0"); }
+        if ($t === 'grow_time_pct') { $cl = $s->with(['upgrades' => array_replace($s->upgrades, [$id => $u['max_level']])]); ok(Rules::growSeconds($c11, $cl, $u['effect']['plant']) >= $u['min_grow_seconds'], "$id : plancher classique tenu sans niveau bonus"); }
     }
     foreach ($c11['plants'] as $pid => $_) {
         ok(Rules::growSeconds($c11, $s, (string)$pid) > 0, "$pid croissance > 0"); ok(Rules::sellBonusPct($c11, $s, (string)$pid) <= 1000, "$pid prix <= 1000 %");
@@ -501,6 +501,25 @@ test('v11 Mastery : limites absolues a Mastery maximale (croissance > 0, max_bp 
     $d = GameState::fromArray($over, $c11, $T11);
     foreach ($c11['upgrades'] as $id => $u) { eq(Rules::effectiveMaxLevel($c11, $d, (string)$id), $d->upgrades[$id], "$id : 99 clampe a l effMax"); }
 });
+test('v23 Mastery : +2 niveaux par niveau de Mastery a TOUTES les ameliorations de la famille, chacun utile, listes dans le detail', function () use ($c11, $T11, $FAMS11) {
+    foreach ($FAMS11 as $mid => $fam) {
+        foreach ([0, 1, 2] as $m) {
+            $s = mkt11(['rep' => 120], [$mid => $m], null, [], 0); $seen = 0;
+            foreach ($c11['upgrades'] as $id => $u) {
+                $in = $u['effect']['type'] === $fam; $max = $u['max_level'] + ($in ? 2 * $m : 0); eq($max, Rules::effectiveMaxLevel($c11, $s, (string)$id), "$mid $m : $id");
+                if (!$in) { continue; }
+                $seen++; $prev = null;
+                for ($n = 0; $n <= $max; $n++) { $v = Rules::effectValue($c11, $s->with(['upgrades' => array_replace($s->upgrades, [$id => $n])]), (string)$id); if ($prev !== null) { ok($fam === 'grow_time_pct' ? $v < $prev && $v > 0 : $v > $prev, "$id niveau $n sans effet : $prev -> $v"); } $prev = $v; }
+            }
+            ok($seen >= 5, "$mid couvre toutes les plantes");
+        }
+        $all = array_fill_keys(array_keys($c11['plants']), true);
+        $full = mkt11(['rep' => 120], [$mid => 2], null, [], 0, ['discovered' => $all, 'upgrades' => array_map(fn($u) => $u['max_level'], $c11['upgrades'])]);
+        foreach (toA(\View\StateView::build($full, $c11, $T11, 'en'))['upgrades'] as $id => $v) {
+            $b = $c11['upgrades'][$id]['effect']['type'] === $fam ? 4 : 0; eq([$b, $c11['upgrades'][$id]['max_level'] + $b + 1], [$v['bonus_levels'], count($v['levels'])], "$id : niveaux bonus listes"); if ($b) { ok(isset($v['next_cost']['money'], end($v['levels'])['value'], end($v['levels'])['cost']), "$id : achetable, effet et prix affiches"); }
+        }
+    }
+});
 test('v11 Mastery : aller-retour JDM7 avec Mastery maximale, ni ecretee ni remboursee ; sans Mastery, clamp', function () use ($c11, $T11, $FAMS11) {
     $mx = array_map(fn($u) => $u['max_level'], array_intersect_key($c11['market']['upgrades'], $FAMS11));
     $s = mkt11(['rep' => 120], $mx, null, [], 4242, ['upgrades' => allMax11($c11, $mx)]);
@@ -510,6 +529,29 @@ test('v11 Mastery : aller-retour JDM7 avec Mastery maximale, ni ecretee ni rembo
     $f = dec7(codeArr($forged)); ok($f instanceof GameState);
     foreach ($c11['upgrades'] as $id => $u) { eq(Rules::effectiveMaxLevel($c11, $f, (string)$id), $f->upgrades[$id], "$id sans Mastery : clampe"); ok($f->upgrades[$id] <= $u['max_level'], "$id <= max classique"); }
     eq(4242, $f->tokens, 'jetons non touches');
+});
+test('v24 economie : prix exponentiels, paliers, niveaux bonus chers, reglages valides, anciennes parties intactes', function () use ($c11, $T11) {
+    $eco = $c11['economy']; $s = mkt11(['rep' => 120], ['mastery_speed' => 2, 'mastery_price' => 2, 'mastery_mutation' => 2], null, [], 0); $value = fn(array $k) => $k['money'] + array_sum(array_map(fn($p, $q) => $q * $c11['plants'][$p]['sell_price'], array_keys($k['plants']), $k['plants']));
+    foreach ($c11['upgrades'] as $id => $u) {
+        $id = (string)$id; $max = Rules::effectiveMaxLevel($c11, $s, $id); $prev = null; $first = Rules::upgradeCost($c11, $id, 1);
+        eq(($u['level_costs'][1] ?? $u['cost'])['money'], $first['money'], "$id : niveau 1 au prix de base");
+        for ($n = 1; $n <= $max; $n++) {
+            $k = Rules::upgradeCost($c11, $id, $n); ok($k['money'] > 0 && $k['money'] < Rules::MAX_MONEY / 1000, "$id $n : prix atteignable"); if ($prev !== null) { ok($k['money'] >= $prev['money'] * 1.25 && $value($k) > $value($prev), "$id niveau $n : nettement plus cher"); } $prev = $k;
+            if ($n === $u['max_level'] + 1) { ok($k['money'] >= $eco['bonus']['min_money'] && $k['money'] >= 2.5 * Rules::upgradeCost($c11, $id, $n - 1)['money'], "$id : premier niveau bonus bien plus cher"); }
+        }
+        if ($u['max_level'] > 1 && !isset($u['level_costs'])) { ok(isset($eco['growth'][$id]), "$id : multiplicateur propre"); }
+    }
+    // formule recalculee a la main : base 1200, x1,50, palier x1,25 au niveau 5, bonus x2
+    eq([1800, 4050, 7590, 72100], array_map(fn($n) => Rules::upgradeCost($c11, 'moon_lily_price', $n)['money'], [2, 4, 5, 10])); eq(216000, Rules::upgradeCost($c11, 'moon_lily_price', 11)['money']);
+    eq(Rules::MAX_MONEY, Rules::upgradeCost($c11, 'lotus_price', 500)['money'], 'jamais de debordement'); eq(Rules::MAX_COUNT, Rules::upgradeCost($c11, 'lotus_price', 500)['plants']['celestial_lotus']);
+    $x = $c11; $x['economy']['growth']['clover_speed'] = 3.0; eq(45, Rules::upgradeCost($x, 'clover_speed', 2)['money'], 'reglage pris en compte'); unset($x['economy']['growth']['clover_speed']); $x['economy']['families']['grow_time_pct'] = 2; eq(30, Rules::upgradeCost($x, 'clover_speed', 2)['money'], 'repli sur la famille');
+    foreach ([['growth', 'nope', 2.0], ['growth', 'clover_speed', 0.5], ['growth', 'clover_speed', '2'], ['families', 'nope', 2.0], ['milestone', 'every', 0], ['bonus', 'factor', 0], ['bonus', 'min_money', null]] as [$a, $b, $bad]) {
+        $x = $c11; $x['economy'][$a][$b] = $bad; $thrown = false; try { Rules::validateCatalog($x); } catch (\Throwable) { $thrown = true; } ok($thrown, "economie refusee : $a.$b");
+    }
+    // partie existante : niveaux, argent et plantes inchanges par le nouveau tarif
+    $old = mkt11(['rep' => 120], ['mastery_price' => 1], null, [], 5, ['money' => 1234, 'upgrades' => array_replace($s->upgrades, ['clover_price' => 6, 'lotus_seed' => 3])]); $d = dec7(SaveCodec::encode($old)); eq($old->toArray(), $d->toArray()); eq([6, 1234], [$d->upgrades['clover_price'], $d->money]);
+    // Engine et vue annoncent et debitent le meme prix
+    $rich = mkt11([], [], null, [], 0, ['money' => 1000, 'plants' => ['clover' => 100], 'upgrades' => ['clover_speed' => 1]]); $k = Rules::upgradeCost($c11, 'clover_speed', 2); $r = Engine::buyUpgrade($rich, $c11, $T11, 'clover_speed', boom()); ok($r->ok); eq(1000 - $k['money'], $r->state->money); eq($k, toA(\View\StateView::build($rich, $c11, $T11, 'en'))['upgrades']['clover_speed']['next_cost']);
 });
 test('v11 source : effectiveMaxLevel est la seule lecture de max_level des ameliorations (XII.0.1)', function () {
     global $root;

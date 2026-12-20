@@ -15,6 +15,8 @@ final class Rules
     public const MAX_QTY = 1_000_000; // tout le stock possible en une vente
     public const MAX_COUNT = 1000000;
     public const MAX_MONEY = 1000000000000;
+    /** Multiplicateur de prix par niveau pour un catalogue sans 'economy'. */
+    public const DEFAULT_GROWTH = 1.5;
     public const MAX_TOKENS = 1000000000;
     /** Familles d'effets relevées par la Mastery (seed exclue : déjà à 100 % au niveau max). */
     public const MASTERY_FAMILIES = ['grow_time_pct', 'sell_price_pct', 'mutation_chance_bp'];
@@ -85,12 +87,26 @@ final class Rules
     public static function growSeconds(array $cat, GameState $s, string $plantId): int
     {
         $base = (int)$cat['plants'][$plantId]['grow_seconds'];
-        $e = self::effectSum($cat, $s, 'grow_time_pct', 'plant', $plantId);
-        if ($e['sum'] === 0) {
+        $sum = 0;
+        $limit = 1;
+        $factor = 1.0;
+        foreach ($cat['upgrades'] as $id => $up) {
+            $level = $s->upgrades[$id] ?? 0;
+            if ($up['effect']['type'] !== 'grow_time_pct' || $up['effect']['plant'] !== $plantId || $level < 1) {
+                continue;
+            }
+            $per = (int)$up['effect']['per_level'];
+            $classic = min($level, (int)$up['max_level']);
+            $sum += $per * $classic;
+            $limit = max($limit, (int)($up['min_grow_seconds'] ?? 1));
+            // niveaux de Mastery : chacun retire per_level % du temps restant, sous le plancher classique mais jamais à zéro
+            $factor *= (1 - min(99, $per) / 100) ** ($level - $classic);
+        }
+        if ($sum === 0) {
             return $base;
         }
-        $val = (int)round($base * (1 - min(100, $e['sum']) / 100));
-        return max($e['limit'] ?? 1, 1, $val);
+        $val = max($limit, (int)round($base * (1 - min(100, $sum) / 100)));
+        return $factor === 1.0 ? $val : max(1, (int)round($val * $factor));
     }
 
     /** Durée de fanaison effective (s) : base x (100 + somme wilt_time_pct) / 100. $s = état ou niveaux d'amélioration. */
@@ -309,7 +325,6 @@ final class Rules
 
     /**
      * SEULE source du niveau maximum d'une amélioration classique : max_level + 2 par niveau de Mastery de sa famille.
-     * Pour la vitesse, borné au premier niveau qui atteint le plancher (la durée reste > 0).
      * @param GameState|array<string,int> $s état ou niveaux des améliorations du marché
      */
     public static function effectiveMaxLevel(array $cat, GameState|array $s, string $id): int
@@ -320,15 +335,6 @@ final class Rules
         $bonus = self::masteryBonus($cat, $s, $type);
         if ($bonus === 0) {
             return $max;
-        }
-        if ($type === 'grow_time_pct') {
-            $base = (int)$cat['plants'][$up['effect']['plant']]['grow_seconds'];
-            $floor = max(1, (int)$up['min_grow_seconds']);
-            $lvl = $max;
-            while ($lvl < $max + $bonus && max($floor, (int)round($base * (1 - min(100, (int)$up['effect']['per_level'] * $lvl) / 100))) > $floor) {
-                $lvl++;
-            }
-            return $lvl;
         }
         if ($type === 'sell_price_pct') {
             return max($max, min($max + $bonus, intdiv(1000, (int)$up['effect']['per_level'])));
@@ -352,18 +358,85 @@ final class Rules
         return $bonus;
     }
 
-    /** @return array{money:int, plants:array<string,int>} */
-    public static function upgradeCost(array $upDef, int $nextLevel): array
+    private static function validateEconomy(array $cat, callable $bad): void
     {
-        if (isset($upDef['level_costs'][$nextLevel])) {
-            $lc = $upDef['level_costs'][$nextLevel];
+        if (!array_key_exists('economy', $cat)) {
+            return;
+        }
+        $e = $cat['economy'];
+        $num = static fn(mixed $v, float $max = 10.0): bool => (is_int($v) || is_float($v)) && $v >= 1 && $v <= $max;
+        $ok = is_array($e) && is_array($e['families'] ?? null) && is_array($e['growth'] ?? null) && $num($e['plants_growth'] ?? null)
+            && is_int($e['milestone']['every'] ?? null) && $e['milestone']['every'] >= 1 && $num($e['milestone']['factor'] ?? null)
+            && $num($e['bonus']['factor'] ?? null, 1000) && $num($e['bonus']['growth'] ?? null) && $num($e['bonus']['min_money'] ?? null, self::MAX_MONEY);
+        if (!$ok) {
+            $bad('economy');
+        }
+        foreach ($e['families'] as $type => $g) {
+            if (!array_key_exists((string)$type, self::EFFECT_TARGET) || !$num($g)) {
+                $bad("economy.families.$type");
+            }
+        }
+        foreach ($e['growth'] as $id => $g) {
+            if (!isset($cat['upgrades'][$id]) || !$num($g)) {
+                $bad("economy.growth.$id");
+            }
+        }
+    }
+
+    /**
+     * SEULE formule de prix des améliorations (réglages et explications : src/config/economy.php).
+     * @return array{money:int, plants:array<string,int>}
+     */
+    public static function upgradeCost(array $cat, string $id, int $level): array
+    {
+        $up = $cat['upgrades'][$id];
+        if (isset($up['level_costs'][$level])) {
+            $lc = $up['level_costs'][$level];
             return ['money' => (int)$lc['money'], 'plants' => array_map('intval', $lc['plants'])];
         }
-        $plants = [];
-        foreach ($upDef['cost']['plants'] as $id => $q) {
-            $plants[$id] = (int)$q * $nextLevel;
+        $eco = $cat['economy'] ?? [];
+        $growth = (float)($eco['growth'][$id] ?? $eco['families'][$up['effect']['type']] ?? self::DEFAULT_GROWTH);
+        $factor = $growth ** ($level - 1);
+        if (isset($eco['milestone'])) {
+            $factor *= $eco['milestone']['factor'] ** intdiv($level, $eco['milestone']['every']);
         }
-        return ['money' => (int)$upDef['cost']['money'] * $nextLevel, 'plants' => $plants];
+        $floor = 0.0;
+        $bonusRank = $level - (int)$up['max_level'];
+        if ($bonusRank > 0 && isset($eco['bonus'])) {
+            $b = $eco['bonus'];
+            $factor *= $b['factor'] * $b['growth'] ** ($bonusRank - 1);
+            $floor = $b['min_money'] * ($growth * $b['growth']) ** ($bonusRank - 1);
+        }
+        $base = (int)$up['cost']['money'];
+        $plantsFactor = (float)($eco['plants_growth'] ?? self::DEFAULT_GROWTH) ** ($level - 1);
+        $plants = [];
+        foreach ($up['cost']['plants'] as $pid => $q) {
+            $plants[$pid] = (int)min(self::MAX_COUNT, ceil($q * $plantsFactor - 1e-9));
+        }
+        return ['money' => $level === 1 ? $base : self::roundPrice(max($floor, $base * $factor)), 'plants' => $plants];
+    }
+
+    /** Prix lisible : 3 chiffres significatifs, multiple de 5 sous 1 000 ; jamais au-dessus de MAX_MONEY. */
+    private static function roundPrice(float $v): int
+    {
+        if ($v >= self::MAX_MONEY) {
+            return self::MAX_MONEY;
+        }
+        $step = $v < 1000 ? 5 : 10 ** ((int)floor(log10($v)) - 2);
+        return (int)(round($v / $step) * $step);
+    }
+
+    /**
+     * Remboursement d'un niveau supprimé par une mise à jour : ces niveaux datent de l'ancien tarif (base x niveau),
+     * les rendre au nouveau prix créerait de l'argent.
+     * @return array{money:int, plants:array<string,int>}
+     */
+    public static function refundCost(array $upDef, int $level): array
+    {
+        return [
+            'money' => (int)$upDef['cost']['money'] * $level,
+            'plants' => array_map(static fn(int $q): int => $q * $level, $upDef['cost']['plants']),
+        ];
     }
 
     /** Conditions propres à un niveau (level_requires) : le niveau 1 n'en a pas, il suit `requires`. */
@@ -850,6 +923,7 @@ final class Rules
                 }
             }
         }
+        self::validateEconomy($cat, $bad);
         // Coûts et conditions par niveau (Jardinier) : niveaux 1..max_level, conditions sur niveau >= 2
         $gardeners = 0;
         foreach ($cat['upgrades'] as $id => $u) {

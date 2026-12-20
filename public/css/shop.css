@@ -33,7 +33,7 @@
 .upgrade {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 8rem; /* même bouton partout */
-  grid-template-areas: "label label" "cost cost" "desc btn" "effect btn";
+  grid-template-areas: "label label" "cost cost" "miss miss" "desc btn" "effect btn";
   align-items: center;
   column-gap: .8rem; row-gap: .1rem;
 }
@@ -41,6 +41,9 @@
 .upgrade .muted { grid-area: desc; font-size: .74rem; }
 .upgrade .effect { grid-area: effect; font-size: .78rem; color: var(--accent); }
 .upgrade .cost { grid-area: cost; font-size: .78rem; }
+.upgrade .missing { grid-area: miss; font-size: .74rem; }
+.missing { color: var(--danger); font-weight: 700; }
+.upgrade-dialog .missing { margin: .8rem 0 0; font-size: .85rem; }
 .upgrade .btn { grid-area: btn; width: 100%; height: 2.6rem; padding: 0 .3rem; font-size: .85rem; text-transform: uppercase; letter-spacing: .08em; }
 .upgrade .btn.ready { box-shadow: 3px 3px 0 var(--hard), 0 0 0 2px var(--accent); }
 .upgrade.is-maxed { opacity: .6; border-style: dashed; }
@@ -48,7 +51,7 @@
 /* Cartes du carnet : une ligne par texte, « … » si trop long ; le clic ouvre le détail des niveaux. */
 .has-detail { cursor: pointer; }
 .has-detail:hover { border-color: var(--border); }
-.has-detail > .muted, .has-detail > .effect, .has-detail > .cost, .up-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.has-detail > .muted, .has-detail > .effect, .has-detail > .cost, .has-detail > .missing, .up-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .upgrade.has-detail .label { display: flex; min-width: 0; }
 .up-level { flex: none; white-space: pre; }
 
@@ -65,6 +68,7 @@ dialog.upgrade-dialog { max-width: 40rem; }
 .updet-badge { text-align: right; font-weight: 700; color: var(--accent); }
 .updet-row.todo { background: var(--bg); opacity: .6; border-style: dashed; }
 .updet-row.current { border-color: var(--accent); box-shadow: 3px 3px 0 var(--hard); }
+.updet-mastery { margin-top: .35rem; font-size: .8rem; font-weight: 700; color: var(--gold); border-bottom: 2px dashed var(--gold); }
 .upgrade-dialog .dlg-actions { margin-top: 1rem; }
 dialog.upgrade-dialog .dlg-actions .updet-buy:not(:disabled) { background: var(--accent); color: var(--accent-fg); }
 .upgrades-hint { font-style: italic; }

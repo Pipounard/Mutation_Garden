@@ -267,7 +267,7 @@ const attrs = (r) => { let o = ''; const w = (n) => { for (const [k, v] of Objec
   const item = (plant, name, qty, owned) => ({ plant, name, qty, owned });
   const openM = (customer, extra = {}) => ({ status: 'open', tokens: 42, next_in: 120, customer, stats: { delivered: 3, earned: 99, vip_seen: 1, streak: 2, best_streak: 4 }, rep: { level: 1, points: 7, next_at_points: 15 },
     upgrades: [{ id: 'market_deals', locked: false, name: 'Good Deals', description: 'More tokens', level: 1, max_level: 5, next_cost: 60, can_buy: false, current: 10, next: 20, levels: [{"value":0,"cost":null},{"value":10,"cost":40},{"value":20,"cost":60},{"value":30,"cost":200},{"value":40,"cost":320},{"value":50,"cost":500}], unit: 'bonus_pct' }, { id: 'market_generous', locked: true }],
-    mastery: [{ id: 'mastery_speed', locked: false, name: 'Mastery: Growth', description: 'More levels', level: 0, max_level: 2, next_cost: 250, can_buy: true, current: 0, next: 2, levels: [{"value":0,"cost":null},{"value":2,"cost":250},{"value":4,"cost":600}], unit: 'levels' }, { id: 'mastery_price', locked: true }], ...extra });
+    mastery: [{ id: 'mastery_speed', locked: false, name: 'Mastery: Fertilizer', description: 'More levels', level: 0, max_level: 2, next_cost: 250, can_buy: true, current: 0, next: 2, levels: [{"value":0,"cost":null},{"value":2,"cost":250},{"value":4,"cost":600}], unit: 'levels' }, { id: 'mastery_price', locked: true }], ...extra });
   const cust = (type, can = true) => ({ type, name: 'Mabel, Florist', persona: 1, line: 'Good day!', items: [item('clover', 'Clover', 20, can ? 50 : 3), item('sunflower', 'Sunflower', 2, 0)], reward: 77, can_deliver: can });
   globalThis.document.createElementNS = (ns, t) => new FakeEl(t);
   const calls = [];
@@ -348,11 +348,22 @@ const attrs = (r) => { let o = ''; const w = (n) => { for (const [k, v] of Objec
   shopMod.renderShop(shopEl, { ...baseS, max_count: 1000, locked_upgrades: 0, upgrades: { clover_speed: up(4, 2) } }, { buyUpgrade() {} });
   ok(/Lv\. 4\/5 \+2 Mastery/.test(shopEl.textContent), 'shop : Lv. 4/5 +2 Mastery : ' + shopEl.textContent.slice(0, 100));
   ok(shopEl.querySelectorAll('.has-mastery').length === 1, 'shop : carte marquee Mastery');
+  { const det = await imp('public/js/ui/upgrade-detail.js'); const lv = [0, 1, 2, 3, 4, 5].map((n) => ({ value: 60 - n, cost: n ? { money: n, plants: {} } : null }));
+    for (const [bonus, want] of [[2, 1], [0, 0]]) { det.openUpgradeDetail({ ...baseS, upgrades: { clover_speed: { ...up(3, bonus), levels: lv.slice(0, 4 + bonus) } } }, 'clover_speed', {}); const d = document.getElementById('upgrade-dialog') ?? document.body.querySelector('#upgrade-dialog'); const li = d.querySelectorAll('li');
+      eq(want, d.querySelectorAll('.updet-mastery').length, 'detail : intertitre Mastery (' + bonus + ')'); eq(4 + bonus + want, li.length, 'detail : tous les niveaux'); if (bonus) { eq('updet-mastery', li[4].className, 'detail : juste apres le max classique'); ok(/3\/5 \+2 Mastery/.test(d.textContent), 'detail : titre Mastery'); } d.querySelectorAll('.updet-close')[0].dispatch('click'); } }
   shopMod.renderShop(shopEl, { ...baseS, max_count: 1000, locked_upgrades: 0, upgrades: { clover_speed: up(1, 0) } }, { buyUpgrade() {} });
   { // sections Jardin et Jardinier separees, Jardin d'abord meme si le catalogue les melange
     const g = (kind) => ({ ...up(0, 0), effect_type: 'x', target: { kind, id: null, plant_id: null, plant_name: null }, unit: 'auto', current: 0, next: 1 });
     const el2 = new FakeEl('div'); const m2 = await imp('public/js/ui/shop.js', '?groups=1'); m2.renderShop(el2, { ...baseS, max_count: 1000, locked_upgrades: 0, upgrades: { gardener: g('gardener'), wilt_time: g('garden') } }, { buyUpgrade() {} });
     const ttl = el2.querySelectorAll('summary').map((x) => x.textContent); eq(['Garden', 'Gardener'], ttl.slice(-2), 'sections Jardin puis Jardinier'); ok(/By hand -> Automatic/.test(el2.textContent), 'effet du nettoyage');
+  }
+  { // ce qu'il manque pour payer : argent et plantes, carte et detail
+    const el3 = new FakeEl('div'); const m3 = await imp('public/js/ui/shop.js', '?miss=1'); const cost = { money: 72100, plants: { clover: 9 } }; const st = (money, n) => ({ ...baseS, money, plants: { clover: n }, max_count: 1000, locked_upgrades: 0, upgrades: { clover_speed: { ...up(1, 0), next_cost: cost, levels: [0, 1, 2, 3].map((v) => ({ value: v, cost: v ? cost : null })) } } });
+    const miss = () => el3.querySelectorAll('.missing')[0]; const act = { buyUpgrade() {} };
+    m3.renderShop(el3, st(70000, 4), act); eq('Missing: $2,100 + 5 Clover', miss().textContent, 'manque argent + plantes'); ok(!miss().hidden && /72,100/.test(el3.textContent), 'prix lisible');
+    m3.renderShop(el3, st(72100, 8), act); eq('Missing: 1 Clover', miss().textContent, 'manque une plante'); m3.renderShop(el3, st(1, 9), act); eq('Missing: $72,099', miss().textContent, 'manque argent');
+    const det = await imp('public/js/ui/upgrade-detail.js'); det.openUpgradeDetail(st(70000, 9), 'clover_speed', act); const d = document.body.querySelector('#upgrade-dialog') ?? document.getElementById('upgrade-dialog'); eq('Missing: $2,100', d.querySelectorAll('.missing')[0].textContent, 'detail : manque'); ok(d.querySelectorAll('.updet-buy')[0].disabled, 'detail : achat bloque');
+    m3.renderShop(el3, st(72100, 9), act); ok(miss().hidden && miss().textContent === '', 'rien a afficher si payable'); ok(!el3.querySelectorAll('.upgrade .btn')[0]?.disabled, 'achat possible'); d.querySelectorAll('.updet-close')[0].dispatch('click');
   }
   ok(!/Mastery/.test(shopEl.textContent) && shopEl.querySelectorAll('.has-mastery').length === 0, 'shop : sans Mastery, aucune marque');
   // en-tete

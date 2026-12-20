@@ -42,6 +42,7 @@ final class Boot
             'plants' => require $dir . '/plants.php',
             'mutations' => require $dir . '/mutations.php',
             'upgrades' => require $dir . '/upgrades.php',
+            'economy' => require $dir . '/economy.php',
             'settings' => require $dir . '/settings.php',
             'market' => require $dir . '/market.php',
             'customers' => require $dir . '/customers.php',

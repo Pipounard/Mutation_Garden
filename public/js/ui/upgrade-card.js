@@ -14,6 +14,7 @@ export function createUpgradeCard(on) {
     desc: h('span', { class: 'muted' }),
     effect: h('span', { class: 'effect' }),
     cost: h('span', { class: 'cost' }),
+    miss: h('span', { class: 'missing' }),
     btn: h('button', { type: 'button', class: 'btn', text: T.upgrade, 'data-i18n': 'upgrade' }),
   };
   c.btn.addEventListener('click', () => on.buy(c.btn));
@@ -25,12 +26,12 @@ export function createUpgradeCard(on) {
     on.open();
   });
   c.label.append(c.name, c.lv);
-  c.el.append(c.label, c.desc, c.effect, c.cost, c.btn);
+  c.el.append(c.label, c.desc, c.effect, c.cost, c.miss, c.btn);
   return c;
 }
 
-/** @param {{ costText: string, affordable: boolean }} price texte du coût suivant et possibilité de payer */
-export function updateUpgradeCard(c, u, { costText, affordable }) {
+/** @param {{ costText: string, affordable: boolean, missing?: string }} price texte du coût suivant, possibilité de payer, ce qui manque */
+export function updateUpgradeCard(c, u, { costText, affordable, missing = '' }) {
   const locked = u.next_locked === true;
   const maxed = u.next_cost === null && !locked;
   const can = !maxed && !locked && affordable;
@@ -43,9 +44,11 @@ export function updateUpgradeCard(c, u, { costText, affordable }) {
   const now = formatEffect(u.unit, u.current);
   c.effect.textContent = locked ? now : maxed ? T.effectMax(now) : T.effectNext(now, formatEffect(u.unit, u.next));
   c.cost.textContent = costText;
+  c.miss.textContent = missing === '' ? '' : T.missing(missing);
+  c.miss.hidden = missing === '';
   // texte coupé par « … » : complet au survol
   c.name.setAttribute('title', u.name);
-  for (const e of [c.desc, c.effect, c.cost]) e.setAttribute('title', e.textContent);
+  for (const e of [c.desc, c.effect, c.cost, c.miss]) e.setAttribute('title', e.textContent);
   c.btn.disabled = !can;
   c.btn.classList.toggle('ready', can);
 }

@@ -1,5 +1,9 @@
 # Architecture v12 - delta (PRIME sur v11 et l'historique) : XIII ci-dessous ; XII (v11) reste en vigueur
 
+> **Prix des ameliorations (prime sur toute mention de `n x base`)** : exponentiels, une seule formule `Rules::upgradeCost($cat, $id, $niveau)`, tous les reglages dans `src/config/economy.php`. `level_costs` reste prioritaire. `Rules::refundCost` garde l ancien tarif pour les remboursements de migration. Outils : `tests/sim_costs.php` (table, cumuls, remboursement) et `tests/sim_progression.php`.
+>
+> **Mastery (prime sur XII.7)** : chaque niveau donne +2 niveaux max a TOUTES les ameliorations de la famille. Engrais : au-dela du max classique, chaque niveau retire `per_level` % du temps RESTANT ; `min_grow_seconds` ne borne que les niveaux classiques.
+>
 > **Jardinier** : `gardener_cleanup` (type `gardener_clean`) retire les fanees de toute sa zone (meme recolte auto coupee), replante selon CFG_REPLANT et les graines. `target.kind` vaut `gardener` ou `garden` : deux sections dans la boutique.
 >
 > **Build statique** : tout le jeu est dans `dist/v-<empreinte>/` (css, js, app/bundle.json) pour que le cache du navigateur ne melange jamais deux versions. Une sauvegarde d une version plus recente renvoie 409 `outdated`, partie intacte.

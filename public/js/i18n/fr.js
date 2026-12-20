@@ -166,6 +166,7 @@ export default Object.freeze({
   upgradeDetails: (name) => `${name} : voir tous les niveaux`,
   effectNext: (a, b) => `${a} -> ${b}`,
   effectMax: (a) => `${a} (Max)`,
+  missing: (what) => `Il manque : ${what}`,
   costMoney: (n) => `${n} $`,
   fmtPct: (v) => `${v} %`,
   fmtBonus: (v) => `+${v} %`,
@@ -274,5 +275,6 @@ export default Object.freeze({
   masteryLocked: 'Maximisez une amélioration correspondante et gagnez de la réputation.',
   marketBuyAria: (name, cost) => `Acheter ${name} pour ${cost}`,
   costTokens: (n) => `${n} jetons`,
+  masteryLevels: (b) => `Niveaux de Maîtrise (+${b})`,
   levelMastery: (n, max, b) => `Niv. ${n}/${max} +${b} Maîtrise`,
 });

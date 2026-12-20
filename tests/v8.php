@@ -54,9 +54,9 @@ test('v8 chance de graine : 50 puis +10/niveau jusqu a 100, jamais > 100, fronti
     $money = 100000; $pl = 1000; $s = st8(['discovered' => DISC8, 'money' => $money, 'plants' => ['lucky_clover' => $pl]]);
     for ($n = 1; $n <= 5; $n++) {
         $r = Engine::buyUpgrade($s, $real8, $T8, 'lucky_seed', boom()); ok($r->ok, "niveau $n " . (string)$r->error);
-        $money -= 80 * $n; $pl -= 2 * $n; eq($money, $r->state->money, "argent n=$n"); eq($pl, $r->state->plants['lucky_clover'], "plantes n=$n"); $s = $r->state;
+        [$m, $q] = [[80, 2], [130, 3], [220, 4], [360, 5], [740, 7]][$n - 1]; $money -= $m; $pl -= $q; eq($money, $r->state->money, "argent n=$n"); eq($pl, $r->state->plants['lucky_clover'], "plantes n=$n"); $s = $r->state;
     }
-    eq(100000 - 1200, $s->money, 'total 1200 $'); eq(1000 - 30, $s->plants['lucky_clover'], 'total 30 trefles');
+    eq(100000 - 1530, $s->money, 'total 1530 $'); eq(1000 - 21, $s->plants['lucky_clover'], 'total 21 trefles');
     eq('max_level', Engine::buyUpgrade($s, $real8, $T8, 'lucky_seed', boom())->error);
     $cell = fn() => mkc('lucky_clover', $T8 - 300, $T8 - 100, 600, 'seed');
     $h = fn(int $v, int $lv = 0) => Engine::harvest(st8(['discovered' => DISC8, 'upgrades' => ['lucky_seed' => $lv], 'cells' => grid([0 => $cell()])]), $real8, $T8, 0, seqRng([$v], $log));
@@ -93,7 +93,7 @@ test('v8 migration / import JDM7 : partie conservee, lucky_seed niveau 4 => 90 %
     eq(777, $s->money); eq(4, $s->seeds['lucky_clover']); eq(4, $s->upgrades['lucky_seed']); eq(\Game\GameState::VERSION, $s->toArray()['v']);
     eq(90, Rules::seedChancePct($real8, $s, 'lucky_clover'), 'niveau 4 : 90 %');
     $r = Engine::buyUpgrade($s->with(['money' => 1000, 'plants' => ['lucky_clover' => 20]]), $real8, $T8, 'lucky_seed', boom()); ok($r->ok, 'niveau 5 achetable : ' . (string)$r->error);
-    eq(100, Rules::seedChancePct($real8, $r->state, 'lucky_clover')); eq(1000 - 400, $r->state->money); eq(10, $r->state->plants['lucky_clover']);
+    eq(100, Rules::seedChancePct($real8, $r->state, 'lucky_clover')); eq(1000 - 740, $r->state->money); eq(13, $r->state->plants['lucky_clover']);
     foreach ([6, 99, 1000000] as $lv) { $c = dec7(codeArr(array_replace($old, ['upgrades' => ['lucky_seed' => $lv]]))); eq(5, $c->upgrades['lucky_seed'], "niveau $lv => 5"); }
     $e = SaveCodec::encode($s); $back = SaveCodec::decode($e, $real8, $T8); eq($s->toArray(), $back->toArray(), 'aller-retour');
     ok(str_starts_with($e, 'JDM7.'), 'prefixe JDM7 inchange');

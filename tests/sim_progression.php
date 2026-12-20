@@ -93,10 +93,10 @@ function runSim(array $cat, int $seed, float $horizon): array {
         $forced = null;
         $must = [];
         if ($rid !== null && !$bpT && $prev !== null && isset($s->discovered[$prev]) && !in_array($rid, $s->blueprints, true)) { $must = $cat["mutations"][$rid]["blueprint"]["plants"]; }
-        if ($rid !== null && $lay0 === null && isset($cat["upgrades"]["grid_size"]) && Rules::levelUnlocked($cat, $s, 'grid_size', ($s->upgrades['grid_size'] ?? 0) + 1)) { $must = Rules::upgradeCost($cat["upgrades"]["grid_size"], ($s->upgrades["grid_size"] ?? 0) + 1)["plants"]; }
+        if ($rid !== null && $lay0 === null && isset($cat["upgrades"]["grid_size"]) && Rules::levelUnlocked($cat, $s, 'grid_size', ($s->upgrades['grid_size'] ?? 0) + 1)) { $must = Rules::upgradeCost($cat, "grid_size", ($s->upgrades["grid_size"] ?? 0) + 1)["plants"]; }
         foreach ($must as $p => $q) { if (($s->plants[$p] ?? 0) < $q) { $forced = (string)$p; } }
         // 4x4 : des que l'argent est la, le joueur cultive expres la vieille plante demandee
-        $g1 = isset($cat['upgrades']['grid_size']) && ($s->upgrades['grid_size'] ?? 0) === 0 && Rules::isUnlocked($cat, $s, 'grid_size') ? Rules::upgradeCost($cat['upgrades']['grid_size'], 1) : null;
+        $g1 = isset($cat['upgrades']['grid_size']) && ($s->upgrades['grid_size'] ?? 0) === 0 && Rules::isUnlocked($cat, $s, 'grid_size') ? Rules::upgradeCost($cat, 'grid_size', 1) : null;
         if ($forced === null && $g1 !== null && $s->money >= $g1['money']) { foreach ($g1['plants'] as $p => $q) { if (($s->plants[$p] ?? 0) < $q) { $forced = (string)$p; } } }
         if ($forced === null && $SIMLOTUS_ON && isset($s->discovered['golden_orchid']) && !$s->market['open'] && ($s->plants['golden_orchid'] ?? 0) < 5) { $forced = 'golden_orchid'; }
         if ($forced === null && $SIMLOTUS_ON && ($s->market['customer'] ?? null) !== null) { foreach ($s->market['customer']['items'] as $it) { if (($s->plants[$it['plant']] ?? 0) < $it['qty']) { $forced = $it['plant']; break; } } }
@@ -105,7 +105,7 @@ function runSim(array $cat, int $seed, float $horizon): array {
         $open = fn(string $p): bool => $cat['plants'][$p]['seed_free'] || Rules::seedShopOpen($cat, $s, $p);
         foreach ($shops as $p => $uid) {
             if (!isset($s->discovered[$p]) || $open($p) || !in_array($p, $shopMust, true)) { continue; }
-            $cost = Rules::upgradeCost($cat['upgrades'][$uid], 1);
+            $cost = Rules::upgradeCost($cat, $uid, 1);
             if (($s->plants[$p] ?? 0) < $cost['plants'][$p]) { $forced = $p; } elseif ($s->money < $cost['money']) { $forced = null; $lay = null; }
             break;
         }
@@ -254,7 +254,7 @@ function runSim(array $cat, int $seed, float $horizon): array {
                 if (!isset($cat['upgrades'][$id])) { continue; }
                 $lv = $s->upgrades[$id] ?? 0;
                 if ($lv >= $cat['upgrades'][$id]['max_level'] || !Rules::isUnlocked($cat, $s, $id)) { continue; }
-                $cost = Rules::upgradeCost($cat['upgrades'][$id], $lv + 1);
+                $cost = Rules::upgradeCost($cat, $id, $lv + 1);
             }
             $need($cost['plants']);
             $ok = $s->money >= $cost['money'];

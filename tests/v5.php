@@ -145,15 +145,15 @@ test('v5 mutationChanceBp / seedChancePct / growSeconds avec le catalogue factic
 });
 
 // ---------- Engine : amelioration (achats) ----------
-test('v5 buyUpgrade : chaque amelioration, couts n x base, max_level, tout ou rien', function () use ($c5, $T5) {
+test('v5 buyUpgrade : chaque amelioration, couts, max_level, tout ou rien', function () use ($c5, $T5) {
     foreach ($c5['upgrades'] as $id => $u) {
         $s = mk($c5, $T5, ['discovered' => disc(), 'money' => 100000, 'plants' => ['a' => 1000, 'b' => 1000, 'c' => 1000]]);
         $money = 100000; $pl = ['a' => 1000, 'b' => 1000, 'c' => 1000];
         for ($n = 1; $n <= $u['max_level']; $n++) {
             $r = Engine::buyUpgrade($s, $c5, $T5, $id, boom());
             ok($r->ok, "$id niveau $n " . (string)$r->error);
-            $money -= $u['cost']['money'] * $n;
-            foreach ($u['cost']['plants'] as $p => $q) { $pl[$p] -= $q * $n; }
+            $k = Rules::upgradeCost($c5, $id, $n); $money -= $k['money'];
+            foreach ($k['plants'] as $p => $q) { $pl[$p] -= $q; }
             eq($money, $r->state->money, "$id argent n=$n");
             foreach ($pl as $p => $q) { eq($q, $r->state->plants[$p], "$id plantes $p n=$n"); }
             eq($n, $r->state->upgrades[$id]);

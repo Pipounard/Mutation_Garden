@@ -169,7 +169,7 @@ final class StateView
                 continue;
             }
             $hyp = $s->with(['upgrades' => array_merge($s->upgrades, [$id => $n])]);
-            $cost = $n === 0 ? null : Rules::upgradeCost($cat['upgrades'][$id], $n);
+            $cost = $n === 0 ? null : Rules::upgradeCost($cat, $id, $n);
             $out[] = [
                 'value' => Rules::effectValue($cat, $hyp, $id),
                 'cost' => $cost === null ? null : ['money' => $cost['money'], 'plants' => (object)$cost['plants']],
@@ -396,7 +396,7 @@ final class StateView
             $nextVal = null;
             $nextLocked = $level < $max && !Rules::levelUnlocked($cat, $s, $id, $level + 1);
             if ($level < $max && !$nextLocked) {
-                $c = Rules::upgradeCost($u, $level + 1);
+                $c = Rules::upgradeCost($cat, $id, $level + 1);
                 $next = ['money' => $c['money'], 'plants' => (object)$c['plants']];
                 $hyp = $s->with(['upgrades' => array_merge($s->upgrades, [$id => $level + 1])]);
                 $nextVal = Rules::effectValue($cat, $hyp, $id);

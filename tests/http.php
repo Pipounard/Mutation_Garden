@@ -331,7 +331,7 @@ test('HTTP v8 import JDM7 avec lucky_seed 4 : partie conservee, chance 90', func
     $code = codeArr(base7(['v' => 5, 'money' => 321, 'plants' => ['lucky_clover' => 3], 'discovered' => ['clover' => true, 'lucky_clover' => true], 'upgrades' => ['lucky_seed' => 4, 'clover_speed' => 3]]));
     $r = act($base, $tok, ['action' => 'import', 'data' => $code], $J7, $jar); eq(200, $r['code']);
     $s = $r['json']['state']; eq(321, $s['money']); eq(3, $s['plants']['lucky_clover']); eq(90, $s['plants_catalog']['lucky_clover']['seed_chance_effective']); eq(4, $s['upgrades']['lucky_seed']['level']); eq(5, $s['upgrades']['lucky_seed']['max_level']);
-    eq(100, $s['upgrades']['lucky_seed']['next']); eq(['money' => 400, 'plants' => ['lucky_clover' => 10]], json_decode(json_encode($s['upgrades']['lucky_seed']['next_cost']), true));
+    eq(100, $s['upgrades']['lucky_seed']['next']); eq(['money' => 740, 'plants' => ['lucky_clover' => 7]], json_decode(json_encode($s['upgrades']['lucky_seed']['next_cost']), true));
     $e = act($base, $tok, ['action' => 'export'], $J7, $jar); ok(str_starts_with($e['json']['save'], 'JDM7.'));
 });
 test('HTTP v5 : state public (origin, plants_catalog, ameliorations generiques)', function () use ($base) {

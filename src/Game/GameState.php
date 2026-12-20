@@ -155,7 +155,7 @@ final class GameState
             if (is_int($raw_lvl) && $raw_lvl > $max) {
                 // niveau au-dessus du nouveau max : borné et remboursé (idempotent, le niveau est ensuite <= max)
                 for ($l = $max + 1; $l <= min($raw_lvl, $max + 100); $l++) {
-                    $c = Rules::upgradeCost($u, $l);
+                    $c = Rules::refundCost($u, $l);
                     $money = min(Rules::MAX_MONEY, $money + $c['money']);
                     foreach ($c['plants'] as $pid => $q) {
                         $plants[$pid] = min(Rules::MAX_COUNT, ($plants[$pid] ?? 0) + $q);

@@ -1,7 +1,7 @@
 import { h, clear } from './dom.js';
 import { collapsible } from './collapse.js';
 import { sellGain } from './format.js';
-import { canAfford, costLabel, openUpgradeDetail, refreshUpgradeDetail } from './upgrade-detail.js';
+import { canAfford, costLabel, missingLabel, openUpgradeDetail, refreshUpgradeDetail } from './upgrade-detail.js';
 import { createUpgradeCard, updateUpgradeCard } from './upgrade-card.js';
 import { T } from './i18n.js';
 import { loadView, saveView } from '../viewprefs.js';
@@ -240,7 +240,7 @@ function renderUpgrades(s, actions) {
     let costText = T.max;
     if (u.next_locked === true) costText = u.next_lock_kind === 'blueprint' ? T.nextLockedBlueprint : T.nextLocked;
     else if (u.next_cost !== null) costText = costLabel(s, u.next_cost);
-    updateUpgradeCard(c, u, { costText, affordable: u.next_cost !== null && canAfford(s, u.next_cost) });
+    updateUpgradeCard(c, u, { costText, affordable: u.next_cost !== null && canAfford(s, u.next_cost), missing: u.next_cost === null ? '' : missingLabel(s, u.next_cost) });
   }
   // même ordre que le catalogue, même pour une amélioration débloquée plus tard
   const last = new Map();

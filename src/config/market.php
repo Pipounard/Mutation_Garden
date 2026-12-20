@@ -53,18 +53,18 @@ return [
             'max_level' => 3, 'costs' => [80, 200, 400], 'min_rep' => 2,
         ],
         'mastery_speed' => [
-            'name' => ['en' => 'Mastery: Growth', 'fr' => 'Maîtrise : croissance'],
-            'description' => ['en' => '+2 maximum levels for every growth upgrade that has reached its limit.', 'fr' => '+2 niveaux maximum pour chaque amélioration de croissance arrivée à sa limite.'],
+            'name' => ['en' => 'Mastery: Fertilizer', 'fr' => 'Maîtrise : engrais'],
+            'description' => ['en' => 'Each level adds 2 maximum levels to every fertilizer.', 'fr' => 'Chaque niveau ajoute 2 niveaux maximum à tous les engrais.'],
             'max_level' => 2, 'costs' => [250, 600], 'min_rep' => 2, 'family' => 'grow_time_pct',
         ],
         'mastery_price' => [
             'name' => ['en' => 'Mastery: Price', 'fr' => 'Maîtrise : prix'],
-            'description' => ['en' => '+2 maximum levels for every price upgrade.', 'fr' => '+2 niveaux maximum pour chaque amélioration de prix.'],
+            'description' => ['en' => 'Each level adds 2 maximum levels to every price upgrade.', 'fr' => 'Chaque niveau ajoute 2 niveaux maximum à toutes les améliorations de prix.'],
             'max_level' => 2, 'costs' => [400, 900], 'min_rep' => 2, 'family' => 'sell_price_pct',
         ],
         'mastery_mutation' => [
             'name' => ['en' => 'Mastery: Mutation', 'fr' => 'Maîtrise : mutation'],
-            'description' => ['en' => '+2 maximum levels for every mutation upgrade (capped at 30%).', 'fr' => '+2 niveaux maximum pour chaque amélioration de mutation (plafond 30 %).'],
+            'description' => ['en' => 'Each level adds 2 maximum levels to every mutation upgrade (chance capped at 30%).', 'fr' => 'Chaque niveau ajoute 2 niveaux maximum à toutes les améliorations de mutation (chance plafonnée à 30 %).'],
             'max_level' => 2, 'costs' => [500, 1100], 'min_rep' => 2, 'family' => 'mutation_chance_bp',
         ],
     ],

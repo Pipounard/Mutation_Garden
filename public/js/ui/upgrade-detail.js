@@ -1,6 +1,6 @@
 import { h, clear } from './dom.js';
 import { T } from './i18n.js';
-import { formatEffect } from './format.js';
+import { formatEffect, formatNum } from './format.js';
 
 // Fenêtre de détail d'une amélioration : tous ses niveaux, leur effet et leur coût.
 // Niveaux possédés en clair, niveau actuel encadré, le reste assombri. Le serveur fournit les niveaux (u.levels) ;
@@ -13,13 +13,29 @@ let ctx = null; // { id, actions, s, from }
 const SHOP = {
   find: (s, id) => s.upgrades[id],
   cost: (s, cost) => costLabel(s, cost),
+  missing: (s, cost) => missingLabel(s, cost),
   can: (s, u) => u.next_cost !== null && canAfford(s, u.next_cost),
   buy: (actions, id) => actions.buyUpgrade(id),
 };
 
 /** Texte d'un coût « 100 $ + 3 Tournesol ». */
 export function costLabel(s, cost) {
-  return [T.costMoney(cost.money), ...Object.entries(cost.plants).map(([p, q]) => `${q} ${s.plants_catalog[p]?.name ?? p}`)].join(' + ');
+  return amounts(s, cost).join(' + ');
+}
+
+function amounts(s, { money, plants }) {
+  return [
+    ...(money > 0 ? [T.costMoney(formatNum(money))] : []),
+    ...Object.entries(plants).filter(([, q]) => q > 0).map(([p, q]) => `${formatNum(q)} ${s.plants_catalog[p]?.name ?? p}`),
+  ];
+}
+
+/** Ce qu'il manque pour payer, « 40 $ + 2 Tournesol » ; vide si tout est là. */
+export function missingLabel(s, cost) {
+  return amounts(s, {
+    money: cost.money - s.money,
+    plants: Object.fromEntries(Object.entries(cost.plants).map(([p, q]) => [p, q - (s.plants[p] ?? 0)])),
+  }).join(' + ');
 }
 
 export function canAfford(s, cost) {
@@ -32,13 +48,14 @@ function ensureDialog() {
       title: h('h2', { id: 'updet-title' }),
       desc: h('p', { class: 'muted' }),
       list: h('ol', { class: 'updet-list' }),
+      miss: h('p', { class: 'missing' }),
       buy: h('button', { type: 'button', class: 'btn updet-buy' }),
       close: h('button', { type: 'button', class: 'btn updet-close' }),
     };
     dlg = h(
       'dialog',
       { class: 'gardener-dialog upgrade-dialog', id: 'upgrade-dialog', 'aria-labelledby': 'updet-title' },
-      parts.title, parts.desc, parts.list,
+      parts.title, parts.desc, parts.list, parts.miss,
       h('div', { class: 'dlg-actions' }, parts.close, parts.buy),
     );
     parts.close.addEventListener('click', closeDialog);
@@ -77,11 +94,18 @@ function render() {
     closeDialog();
     return;
   }
-  parts.title.textContent = `${u.name} (${T.level(u.level, u.max_level)})`;
+  const bonus = u.bonus_levels ?? 0;
+  parts.title.textContent = `${u.name} (${bonus > 0 ? T.levelMastery(u.level, u.max_level, bonus) : T.level(u.level, u.max_level)})`;
   parts.desc.textContent = u.description;
   clear(parts.list);
-  u.levels.forEach((lv, n) => parts.list.append(row(s, u, lv, n)));
+  u.levels.forEach((lv, n) => {
+    if (bonus > 0 && n === u.max_level - bonus + 1) parts.list.append(h('li', { class: 'updet-mastery', text: T.masteryLevels(bonus) }));
+    parts.list.append(row(s, u, lv, n));
+  });
   parts.close.textContent = T.close;
+  const missing = u.next_cost === null ? '' : ctx.from.missing(s, u.next_cost);
+  parts.miss.textContent = missing === '' ? '' : T.missing(missing);
+  parts.miss.hidden = missing === '';
   parts.buy.textContent = T.upgrade;
   parts.buy.disabled = !ctx.from.can(s, u);
 }

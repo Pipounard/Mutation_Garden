@@ -432,7 +432,7 @@ test('v10 migration : niveaux > max bornes + rembourses, idempotent, plafonds, g
     $T = $T9; $c = $cat9Live;
     $refund = function (string $id, int $from, int $to) use ($c): array {
         $m = 0; $p = [];
-        for ($l = $from; $l <= $to; $l++) { $k = Rules::upgradeCost($c['upgrades'][$id], $l); $m += $k['money']; foreach ($k['plants'] as $pid => $q) { $p[$pid] = ($p[$pid] ?? 0) + $q; } }
+        for ($l = $from; $l <= $to; $l++) { $k = Rules::refundCost($c['upgrades'][$id], $l); $m += $k['money']; foreach ($k['plants'] as $pid => $q) { $p[$pid] = ($p[$pid] ?? 0) + $q; } }
         return [$m, $p];
     };
     $max = $c['upgrades']['sunflower_seed']['max_level']; ok($max < 5, 'sunflower_seed diversifie');
@@ -445,7 +445,7 @@ test('v10 migration : niveaux > max bornes + rembourses, idempotent, plafonds, g
     $s3 = dec7(SaveCodec::encode($s), $c, $T); foreach ($s->toArray() as $k => $v) { eq($v, $s3->toArray()[$k], "JDM7 idempotent cle $k"); }
     // niveau au max ou en dessous : aucun remboursement
     $ok = GameState::fromArray(array_replace($base, ['money' => 10, 'upgrades' => ['sunflower_seed' => $max]]), $c, $T); eq(10, $ok->money);
-    // wilt_time > 4 et gardener > 3 : bornes + remboursement des niveaux supplementaires (max_level+1.. = couts n x base ou level_costs)
+    // wilt_time > 4 et gardener > 3 : bornes + remboursement des niveaux supplementaires (max_level+1.. = ancien tarif : n x base)
     foreach (['wilt_time' => 9, 'gardener' => 6] as $id => $raw_lvl) {
         $mx = $c['upgrades'][$id]['max_level']; [$m, $p] = $refund($id, $mx + 1, $raw_lvl);
         $z = GameState::fromArray(array_replace($base, ['money' => 0, 'plants' => [], 'upgrades' => [$id => $raw_lvl]]), $c, $T);
