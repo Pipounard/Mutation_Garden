@@ -510,7 +510,7 @@ test('v12 vente de graines plante par plante : verrou, prix masque, deblocage is
         eq([$p], array_keys($cost['plants']), "$id : se paie avec la plante elle-meme (jamais de blocage)"); ok($cost['plants'][$p] >= 2);
         ok($cost['money'] >= 1000 && $cost['money'] > $prevMoney, "$id : cout eleve et croissant"); $prevMoney = $cost['money'];
         eq([['type' => 'discovered', 'plant' => $p]], $u['requires']);
-        $price = (int)round($c['plants'][$p]['sell_price'] * 0.95);
+        $price = ['lucky_clover' => 32, 'sunflower' => 225, 'moon_lily' => 2500, 'golden_orchid' => 9000, 'celestial_lotus' => 35000][$p];
         $s = mk($c, $T9, ['discovered' => $disc, 'money' => $cost['money'] + $price, 'plants' => $cost['plants'], 'mut_last' => $T9]);
         $r = Engine::buySeed($s, $c, $T9, $p, boom()); eq('seed_shop_locked', $r->error, $p); eq($s->money, $r->state->money); eq(0, $r->state->seeds[$p]);
         $v = toA(\View\StateView::build($s, $c, $T9, 'en')); eq(null, $v['plants_catalog'][$p]['seed_price'], 'prix masque');
@@ -560,7 +560,7 @@ test('v16 detail des niveaux : couts et effets exacts, paliers verrouilles sans 
     $w = toA(\View\StateView::build(mk($c, $T9, ['discovered' => ['clover' => true, 'lucky_clover' => true], 'mut_last' => $T9]), $c, $T9, 'en'))['upgrades']['wilt_time'];
     eq([['locked' => true], ['locked' => true]], array_slice($w['levels'], 3), 'niveaux 3 et 4 caches'); ok(!preg_match('/sunflower|moon_lily|4000|15000/', (string)json_encode($w)), 'aucune fuite');
 });
-test('v17 graines a 95 % du prix de vente (bonus compris), ordre des ameliorations identique pour chaque plante', function () use ($cat9Live, $T9) {
+test('v17 graines a 50 % du prix de vente entierement ameliore, quel que soit le niveau (Mastery comprise), ordre des ameliorations identique pour chaque plante', function () use ($cat9Live, $T9) {
     $c = $cat9Live; $disc = array_fill_keys(array_keys($c['plants']), true);
     foreach ($c['plants'] as $p => $def) {
         if ($def['seed_free']) { eq(null, Rules::seedPrice($c, mk($c, $T9, []), $p)); continue; }
@@ -570,9 +570,9 @@ test('v17 graines a 95 % du prix de vente (bonus compris), ordre des amelioratio
         $max = $c['upgrades'][$pre . '_price']['max_level'];
         foreach ([0, 1, $max] as $lv) {
             $s = mk($c, $T9, ['discovered' => $disc, 'money' => 10000000, 'upgrades' => [$shop => 1, $pre . '_price' => $lv], 'mut_last' => $T9]);
-            $want = (int)round($def['sell_price'] * (100 + Rules::sellBonusPct($c, $s, $p)) / 100 * 0.95);
+            $full = $s->with(['upgrades' => array_replace($s->upgrades, [$pre . '_price' => $max])]); $want = (int)round(Rules::sellValue($c, $full, $p, 1) * 0.5);
             eq($want, Rules::seedPrice($c, $s, $p), "$p niveau $lv"); eq($want, toA(\View\StateView::build($s, $c, $T9, 'en'))['plants_catalog'][$p]['seed_price']);
-            eq(10000000 - $want, Engine::buySeed($s, $c, $T9, $p, boom())->state->money); ok($want < Rules::sellValue($c, $s, $p, 1), 'moins cher que la vente');
+            eq(10000000 - $want, Engine::buySeed($s, $c, $T9, $p, boom())->state->money); ok($want <= Rules::sellValue($c, $s, $p, 1), 'jamais plus cher que la vente'); $ms = $s->with(['market' => ['ups' => ['mastery_price' => 2]] + $s->market]); eq($want, Rules::seedPrice($c, $ms, $p), 'Mastery sans effet');
         }
     }
     foreach ([0, 1001, '95', 1.5] as $v) { $x = $c; $x['plants']['sunflower']['seed_price_pct'] = $v; try { Rules::validateCatalog($x); ok(false, 'pct invalide'); } catch (\InvalidArgumentException $e) { ok(true); } }

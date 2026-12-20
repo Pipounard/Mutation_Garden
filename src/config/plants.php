@@ -17,13 +17,13 @@ return [
     ],
     'lucky_clover' => [
         'name' => ['en' => 'Four-Leaf Clover', 'fr' => 'Trèfle à 4 feuilles'],
-        'icon' => '☘', 'tint' => 'mint', 'category' => 'clovers',
+        'icon' => '🍀︎', 'tint' => 'mint', 'category' => 'clovers',
         'grow_seconds' => 180,
         'wilt_seconds' => 600,
         'sell_price' => 40,
         'seed_free' => false,
         'seed_chance' => 50,
-        'seed_price_pct' => 95, // % du prix de vente, bonus compris
+        'seed_price_pct' => 50, // % du prix de vente toutes améliorations de prix achetées (hors Mastery)
         'start_discovered' => false,
     ],
     'sunflower' => [
@@ -34,7 +34,7 @@ return [
         'sell_price' => 250,
         'seed_free' => false,
         'seed_chance' => 60,
-        'seed_price_pct' => 95, // % du prix de vente, bonus compris
+        'seed_price_pct' => 50, // % du prix de vente toutes améliorations de prix achetées (hors Mastery)
         'start_discovered' => false,
     ],
     'moon_lily' => [
@@ -45,7 +45,7 @@ return [
         'sell_price' => 2500,
         'seed_free' => false,
         'seed_chance' => 40,
-        'seed_price_pct' => 95, // % du prix de vente, bonus compris
+        'seed_price_pct' => 50, // % du prix de vente toutes améliorations de prix achetées (hors Mastery)
         'start_discovered' => false,
     ],
     'golden_orchid' => [
@@ -56,7 +56,7 @@ return [
         'sell_price' => 9000,
         'seed_free' => false,
         'seed_chance' => 25,
-        'seed_price_pct' => 95, // % du prix de vente, bonus compris
+        'seed_price_pct' => 50, // % du prix de vente toutes améliorations de prix achetées (hors Mastery)
         'start_discovered' => false,
     ],
     'celestial_lotus' => [
@@ -67,7 +67,7 @@ return [
         'sell_price' => 35000,
         'seed_free' => false,
         'seed_chance' => 5,
-        'seed_price_pct' => 95, // % du prix de vente, bonus compris
+        'seed_price_pct' => 50, // % du prix de vente toutes améliorations de prix achetées (hors Mastery)
         'start_discovered' => false,
     ],
 ];

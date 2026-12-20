@@ -50,7 +50,7 @@ test('v5 validateCatalog : catalogue factice valide + incoherences', function ()
 });
 test('v5/v8 VRAI catalogue : valide, seed_price, 6 ameliorations, valeurs fixees', function () {
     $r = \Http\Boot::catalog(); Rules::validateCatalog($r);
-    foreach ($r['plants'] as $id => $p) { eq($p['seed_free'] ? null : 95, $p['seed_price_pct'] ?? null, "seed_price_pct $id"); }
+    foreach ($r['plants'] as $id => $p) { eq($p['seed_free'] ? null : 50, $p['seed_price_pct'] ?? null, "seed_price_pct $id"); }
     eq(null, $r['plants']['clover']['seed_chance']); ok($r['plants']['clover']['seed_free'] === true); eq(null, $r['plants']['clover']['seed_price']);
     eq(50, $r['plants']['lucky_clover']['seed_chance'], 'v8 : chance de base 50'); ok($r['plants']['lucky_clover']['seed_free'] === false);
     eq(40, $r['plants']['lucky_clover']['sell_price']);

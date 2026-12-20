@@ -130,14 +130,23 @@ final class Rules
         return min(self::MAX_MONEY, intdiv($base * $qty * (100 + $bonus) + 50, 100));
     }
 
-    /** Prix d'une graine : fixe (seed_price) ou % du prix de vente actuel, bonus compris (seed_price_pct). Null si gratuite. */
+    /**
+     * Prix d'une graine : fixe (seed_price) ou % du prix de vente une fois toutes les améliorations de prix classiques
+     * achetées (seed_price_pct). Il ne dépend donc ni des niveaux du joueur, ni de la Mastery. Null si gratuite.
+     */
     public static function seedPrice(array $cat, GameState $s, string $plantId): ?int
     {
         $p = $cat['plants'][$plantId];
         if (!isset($p['seed_price_pct'])) {
             return $p['seed_price'] ?? null;
         }
-        $full = (int)$p['sell_price'] * (100 + self::sellBonusPct($cat, $s, $plantId)) * (int)$p['seed_price_pct'];
+        $bonus = 0;
+        foreach ($cat['upgrades'] as $up) {
+            if ($up['effect']['type'] === 'sell_price_pct' && $up['effect']['plant'] === $plantId) {
+                $bonus += (int)$up['effect']['per_level'] * (int)$up['max_level'];
+            }
+        }
+        $full = (int)$p['sell_price'] * (100 + $bonus) * (int)$p['seed_price_pct'];
         return max(1, intdiv($full + 5000, 10000));
     }
 

@@ -1,5 +1,5 @@
 // Symboles de secours, d'après le rang dans le catalogue, pour une plante dont le catalogue ne donne pas d'icône.
-const SYMBOLS = ['♣', '☘', '✺', '☾', '❀', '✿', '✦', '❁', '✾', '❃'];
+const SYMBOLS = ['♣', '🍀︎', '✺', '☾', '❀', '✿', '✦', '❁', '✾', '❃'];
 
 /** Icône d'une monnaie annoncée par le serveur (s.currencies). */
 export function currencyIcon(s, id) {
