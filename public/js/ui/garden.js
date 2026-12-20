@@ -140,10 +140,12 @@ function buildCell(g, i) {
 }
 
 // (Re)construit les grilles quand le nombre de jardins, la taille ou la langue change.
-function buildGrids(count, size) {
+function buildGrids(sizes) {
+  const count = sizes.length;
   clear(stageEl);
   grids = [];
   for (let g = 0; g < count; g++) {
+    const size = sizes[g]; // chaque jardin a sa propre taille
     const gridEl = h('div', { class: 'grid' });
     gridEl.style.setProperty('--grid-size', String(size));
     const label = h('div', { class: 'grid-label', text: T.gardenN(g + 1) });
@@ -439,16 +441,20 @@ function cellText(c, now) {
   return T.withered;
 }
 
+// Dernière minute avant de faner : la plante mûre passe au rouge.
+const WILT_SOON = 60;
+const wiltsSoon = (c, now) => c !== null && c.status === 'mature' && c.wilt_at - now < WILT_SOON;
+
 const refreshKey = (g, i, c) => `${g}:${i}:${c.status}:${c.status === 'growing' ? c.ready_at : c.wilt_at}`;
 
 export function renderGarden(s) {
   lastState = s;
   const size = s.grid_size ?? s.grid.size;
-  const count = s.gardens ? s.gardens.length : 1;
-  const lk = JSON.stringify([count, size, getLang()]);
+  const sizes = (s.gardens ?? [{}]).map((g) => g.size ?? size);
+  const lk = JSON.stringify([sizes, getLang()]);
   if (lk !== layoutKey) {
     layoutKey = lk;
-    buildGrids(count, size);
+    buildGrids(sizes);
   }
   const cur = selectedSeed && s.plants_catalog[selectedSeed];
   if (selectedSeed && (!cur || !cur.discovered || (!cur.seed_free && (s.seeds[selectedSeed] ?? 0) < 1))) {
@@ -473,6 +479,7 @@ export function renderGarden(s) {
       ce.icon.textContent = c ? plantIcon(s, c.plant) : '';
       ce.el.classList.toggle('planted', c !== null);
       ce.el.classList.toggle('mature', c !== null && c.status === 'mature');
+      ce.el.classList.toggle('wilt-soon', wiltsSoon(c, now));
       ce.el.classList.toggle('wilted', c !== null && c.status === 'wilted');
       ce.name.textContent = c ? (s.plants_catalog[c.plant]?.name ?? c.plant) : '';
       ce.timer.textContent = c ? cellText(c, now) : '';
@@ -502,6 +509,7 @@ function tickBars() {
         remaining = c.ready_at - now;
       } else if (c.status === 'mature') {
         remaining = c.wilt_at - now;
+        ce.el.classList.toggle('wilt-soon', wiltsSoon(c, now));
       } else {
         return;
       }

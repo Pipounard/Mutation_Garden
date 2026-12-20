@@ -21,7 +21,7 @@ final class Rules
     public const SANDWICH_AXES = [[[-1, 0], [1, 0]], [[0, -1], [0, 1]]];
     public const ORIGIN_SEED = 'seed';
     public const ORIGIN_MUTATION = 'mutation';
-    public const STRUCTURAL = ['grid_size', 'extra_garden', 'gardener', 'wilt_time_pct'];
+    public const STRUCTURAL = ['grid_size', 'extra_garden', 'second_grid_size', 'gardener', 'wilt_time_pct'];
     /** Configuration de parcelle : bit 1 = récolte auto, bit 2 = replantation auto. Défaut : les deux. */
     public const CFG_HARVEST = 1;
     public const CFG_REPLANT = 2;
@@ -38,6 +38,7 @@ final class Rules
         'seed_chance_pct' => 'plant',
         'grid_size' => null,
         'extra_garden' => null,
+        'second_grid_size' => null,
         'gardener' => null,
         'wilt_time_pct' => null,
         'seed_shop' => 'plant',
@@ -49,6 +50,7 @@ final class Rules
         'seed_chance_pct' => 'max_pct',
         'grid_size' => null,
         'extra_garden' => null,
+        'second_grid_size' => null,
         'gardener' => null,
         'wilt_time_pct' => null,
         'seed_shop' => null,
@@ -158,7 +160,7 @@ final class Rules
             'sell_price_pct' => self::sellBonusPct($cat, $s, $e['plant']),
             'mutation_chance_bp' => self::mutationChanceBp($cat, $s, $e['recipe']),
             'seed_chance_pct' => (int)self::seedChancePct($cat, $s, $e['plant']),
-            'grid_size' => self::DEFAULT_GRID_SIZE + (int)$e['per_level'] * ($s->upgrades[$upgradeId] ?? 0),
+            'grid_size', 'second_grid_size' => self::DEFAULT_GRID_SIZE + (int)$e['per_level'] * ($s->upgrades[$upgradeId] ?? 0),
             'extra_garden' => 1 + (int)$e['per_level'] * ($s->upgrades[$upgradeId] ?? 0),
             'gardener' => min(3, (int)$e['per_level'] * ($s->upgrades[$upgradeId] ?? 0)),
             'wilt_time_pct' => (int)$e['per_level'] * ($s->upgrades[$upgradeId] ?? 0),
@@ -196,6 +198,12 @@ final class Rules
     public static function gridSizeFor(array $cat, array $upgrades): int
     {
         return min(5, self::DEFAULT_GRID_SIZE + self::structuralSum($cat, $upgrades, 'grid_size'));
+    }
+
+    /** Taille du second jardin : indépendante de celle du premier. */
+    public static function secondGridSizeFor(array $cat, array $upgrades): int
+    {
+        return min(5, self::DEFAULT_GRID_SIZE + self::structuralSum($cat, $upgrades, 'second_grid_size'));
     }
 
     public static function gardenCountFor(array $cat, array $upgrades): int
@@ -396,8 +404,9 @@ final class Rules
             return null;
         }
         $p = $s->gardener ?? ['g' => 0, 'r' => 1, 'c' => 1];
-        $max = $s->gridSize - 1;
-        return ['g' => min($p['g'], count($s->gardens) - 1), 'r' => min($p['r'], $max), 'c' => min($p['c'], $max)];
+        $g = min($p['g'], count($s->gardens) - 1);
+        $max = $s->sizeOf($g) - 1;
+        return ['g' => $g, 'r' => min($p['r'], $max), 'c' => min($p['c'], $max)];
     }
 
     /** Cases gérées : niveau 1 = sa case, 2 = croix (5), 3 = carré 3x3 (9) ; hors grille ignoré. @return list<int> */
@@ -408,7 +417,7 @@ final class Rules
             return [];
         }
         $lv = self::gardenerLevel($cat, $s);
-        $n = $s->gridSize;
+        $n = $s->sizeOf($p['g']);
         $out = [];
         for ($dr = -1; $dr <= 1; $dr++) {
             for ($dc = -1; $dc <= 1; $dc++) {
@@ -439,11 +448,11 @@ final class Rules
     /** Clé relative "dr:dc" de la parcelle par rapport au Jardinier, ou null hors de son voisinage 3x3. */
     public static function cfgKey(GameState $s, int $g, int $idx): ?string
     {
-        $n = $s->gridSize;
         $p = $s->gardener ?? ['g' => 0, 'r' => 1, 'c' => 1];
         if ($g !== min($p['g'], count($s->gardens) - 1)) {
             return null;
         }
+        $n = $s->sizeOf($g);
         $dr = intdiv($idx, $n) - min($p['r'], $n - 1);
         $dc = ($idx % $n) - min($p['c'], $n - 1);
         return (abs($dr) <= 1 && abs($dc) <= 1) ? $dr . ':' . $dc : null;
@@ -787,7 +796,7 @@ final class Rules
                 if (!$posInt($e['per_level'] ?? null) || count($e) !== 2) {
                     $bad("amélioration $id: effect");
                 }
-                if (($type === 'grid_size' && ($u['max_level'] ?? null) !== 2) || ($type === 'extra_garden' && ($u['max_level'] ?? null) !== 1)) {
+                if ((in_array($type, ['grid_size', 'second_grid_size'], true) && ($u['max_level'] ?? null) !== 2) || ($type === 'extra_garden' && ($u['max_level'] ?? null) !== 1)) {
                     $bad("amélioration $id: max_level structurel");
                 }
             } elseif (!is_string($tv) || !isset($cat[$tk === 'plant' ? 'plants' : 'mutations'][$tv]) || !$posInt($e['per_level'] ?? null)) {

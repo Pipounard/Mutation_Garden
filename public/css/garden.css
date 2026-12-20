@@ -71,6 +71,9 @@
 .cell.mature { border-color: var(--accent); }
 .cell.mature .fill { background: var(--gold); }
 .cell.mature .cell-icon { color: var(--gold); }
+.cell.wilt-soon { border-color: var(--danger); }
+.cell.wilt-soon .fill { background: var(--danger); }
+.cell.wilt-soon .cell-icon, .cell.wilt-soon .timer { color: var(--danger); }
 .cell.wilted { border-color: var(--warn); }
 .cell.wilted .cell-icon { color: var(--muted); filter: grayscale(1); transform: rotate(18deg); }
 .cell.wilted .plant-name { text-decoration: line-through; color: var(--muted); }

@@ -1,5 +1,7 @@
 # Architecture v12 - delta (PRIME sur v11 et l'historique) : XIII ci-dessous ; XII (v11) reste en vigueur
 
+> **Sauvegarde v10** : chaque jardin a sa taille (`GameState::sizeOf($g)`, `gardens[].size` dans le state). `grid_size` ne concerne que le jardin 1 ; `second_garden_size` le jardin 2 (3x3, 4x4 a l orchidee, 5x5 au lotus). Migration v<10 : niveaux equivalents offerts, aucune case perdue.
+
 ## XIV. Mobile / tactile (PROPOSITION v13, client seul : public/css, public/js, src/View/shell.php ; aucun changement serveur/API/sauvegarde ; vaut aussi pour le build statique XIII)
 ### XIV.1 Inventaire (grep)
 - OK déjà : meta viewport (shell.php:14,27) ; panzoom.js = Pointer Events, pinch 2 doigts + pan 1 doigt (l.55-101), `touch-action:none` sur le jardin (garden.css:20) ; drag jardinier en pointerdown/move/up (garden.js:217,284-297) ; @media 900/600 px et reduced-motion (layout.css:12,78,91,98).

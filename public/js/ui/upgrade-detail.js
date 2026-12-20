@@ -7,7 +7,15 @@ import { formatEffect } from './format.js';
 // un niveau verrouillé n'a ni effet ni coût.
 let dlg = null;
 let parts = null; // éléments fixes : le bouton garde le focus quand l'état change
-let ctx = null; // { id, actions, s }
+let ctx = null; // { id, actions, s, from }
+
+// D'où vient l'amélioration : comment la retrouver dans l'état, écrire son coût, savoir si elle est payable et l'acheter.
+const SHOP = {
+  find: (s, id) => s.upgrades[id],
+  cost: (s, cost) => costLabel(s, cost),
+  can: (s, u) => u.next_cost !== null && canAfford(s, u.next_cost),
+  buy: (actions, id) => actions.buyUpgrade(id),
+};
 
 /** Texte d'un coût « 100 $ + 3 Tournesol ». */
 export function costLabel(s, cost) {
@@ -34,7 +42,7 @@ function ensureDialog() {
       h('div', { class: 'dlg-actions' }, parts.close, parts.buy),
     );
     parts.close.addEventListener('click', closeDialog);
-    parts.buy.addEventListener('click', () => { if (ctx) ctx.actions.buyUpgrade(ctx.id); });
+    parts.buy.addEventListener('click', () => { if (ctx) ctx.from.buy(ctx.actions, ctx.id); });
     dlg.addEventListener('click', (e) => { if (e.target === dlg) closeDialog(); }); // clic sur le fond
     dlg.addEventListener('close', () => { ctx = null; });
   }
@@ -50,7 +58,7 @@ function closeDialog() {
 
 function row(s, u, lv, n) {
   const state = n === u.level ? 'current' : n < u.level ? 'owned' : 'todo';
-  const cost = lv.locked ? T.levelNeedsDiscovery : lv.cost ? costLabel(s, lv.cost) : '';
+  const cost = lv.locked ? T.levelNeedsDiscovery : lv.cost !== null ? ctx.from.cost(s, lv.cost) : '';
   const badge = state === 'current' ? T.levelCurrent : state === 'owned' ? '✓' : '';
   return h(
     'li',
@@ -64,7 +72,7 @@ function row(s, u, lv, n) {
 
 function render() {
   const { s, id } = ctx;
-  const u = s.upgrades[id];
+  const u = ctx.from.find(s, id);
   if (!u) {
     closeDialog();
     return;
@@ -75,12 +83,12 @@ function render() {
   u.levels.forEach((lv, n) => parts.list.append(row(s, u, lv, n)));
   parts.close.textContent = T.close;
   parts.buy.textContent = T.upgrade;
-  parts.buy.disabled = u.next_cost === null || !canAfford(s, u.next_cost);
+  parts.buy.disabled = !ctx.from.can(s, u);
 }
 
-export function openUpgradeDetail(s, id, actions) {
+export function openUpgradeDetail(s, id, actions, from = SHOP) {
   const d = ensureDialog();
-  ctx = { s, id, actions };
+  ctx = { s, id, actions, from };
   render();
   if (!d.open) {
     try {

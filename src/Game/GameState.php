@@ -5,7 +5,7 @@ namespace Game;
 
 final class GameState
 {
-    public const VERSION = 9;
+    public const VERSION = 10; // v10 : taille du second jardin indépendante
     public const EMPTY_MARKET = [
         'open' => false, 'next_at' => 0.0, 'serial' => 0, 'customer' => null, 'rep' => 0, 'streak' => 0, 'best_streak' => 0,
         'last_deliver_at' => 0.0, 'stats' => ['delivered' => 0, 'earned' => 0, 'vip_seen' => 0], 'ups' => [],
@@ -33,7 +33,19 @@ final class GameState
         public readonly array $cellCfg = [],
         public readonly int $tokens = 0,
         public readonly array $market = self::EMPTY_MARKET,
+        public readonly array $stats = [],
     ) {
+    }
+
+    /** Côté du jardin $g (les jardins sont carrés, chacun avec sa taille). */
+    public function sizeOf(int $g): int
+    {
+        return self::side($this->gardens[$g] ?? []);
+    }
+
+    private static function side(array $cells): int
+    {
+        return (int)round(sqrt(count($cells)));
     }
 
     public function with(array $changes): self
@@ -61,7 +73,7 @@ final class GameState
             $ups[(string)$id] = 0;
         }
         $size = Rules::DEFAULT_GRID_SIZE;
-        return new self(0, $seeds, $plants, $disc, $ups, $size, [array_fill(0, $size * $size, null)], $now, [], null, [], 0, Market::fresh($cat));
+        return new self(0, $seeds, $plants, $disc, $ups, $size, [array_fill(0, $size * $size, null)], $now, [], null, [], 0, Market::fresh($cat), Stats::fresh($cat, $disc, $now, true));
     }
 
     public function toArray(): array
@@ -81,6 +93,7 @@ final class GameState
             'cell_cfg' => $this->cellCfg,
             'tokens' => $this->tokens,
             'market' => $this->market,
+            'stats' => $this->stats,
         ];
     }
 
@@ -153,18 +166,29 @@ final class GameState
 
         $size = Rules::gridSizeFor($cat, $ups);
         $nGardens = Rules::gardenCountFor($cat, $ups);
+        if ($v < 10 && $nGardens > 1) {
+            // avant v10 le second jardin avait la taille du premier : niveaux équivalents offerts, aucune case perdue
+            foreach ($cat['upgrades'] as $id => $u) {
+                if ($u['effect']['type'] === 'second_grid_size') {
+                    $ups[(string)$id] = min($u['max_level'], max($ups[(string)$id], $size - Rules::DEFAULT_GRID_SIZE));
+                }
+            }
+        }
+        $size2 = Rules::secondGridSizeFor($cat, $ups);
         $rawSize = $raw['grid_size'] ?? null;
         $rawSize = is_int($rawSize) ? ($v >= 6 ? max(3, min(5, $rawSize)) : max(1, min(Rules::MAX_GRID_SIZE, $rawSize))) : Rules::DEFAULT_GRID_SIZE;
         $gardens = [];
         if ($v >= 6) {
             $rg = is_array($raw['gardens'] ?? null) && array_is_list($raw['gardens']) ? $raw['gardens'] : [];
             for ($g = 0; $g < $nGardens; $g++) {
-                $gardens[] = Rules::remapCells(self::parseCells($rg[$g] ?? null, $rawSize, $cat, $now, $v, $ups), $rawSize, $size);
+                // v10 : la taille de chaque jardin suivant se lit dans son nombre de cases
+                $from = $g === 0 || $v < 10 ? $rawSize : max(3, min(5, self::side(is_array($rg[$g] ?? null) ? $rg[$g] : [])));
+                $gardens[] = Rules::remapCells(self::parseCells($rg[$g] ?? null, $from, $cat, $now, $v, $ups), $from, $g === 0 ? $size : $size2);
             }
         } else {
             $gardens[] = Rules::remapCells(self::parseCells($raw['cells'] ?? null, $rawSize, $cat, $now, $v, $ups), $rawSize, $size);
             for ($g = 1; $g < $nGardens; $g++) {
-                $gardens[] = array_fill(0, $size * $size, null);
+                $gardens[] = array_fill(0, $size2 * $size2, null);
             }
         }
 
@@ -186,7 +210,7 @@ final class GameState
 
         [$gardener, $cellCfg] = $v >= 7 ? self::parseGardener($raw, $nGardens, $v, $size) : [null, []];
 
-        return new self($money, $seeds, $plants, $disc, $ups, $size, $gardens, $ml, $blueprints, $gardener, $cellCfg, $tokens, $market);
+        return new self($money, $seeds, $plants, $disc, $ups, $size, $gardens, $ml, $blueprints, $gardener, $cellCfg, $tokens, $market, Stats::parse($raw['stats'] ?? null, $cat, $disc, $now));
     }
 
     /**
@@ -289,7 +313,7 @@ final class GameState
         if (!is_int($size) || $size < 1 || $size > Rules::MAX_GRID_SIZE) {
             $bad('grid_size');
         }
-        if (!in_array($raw['v'] ?? null, [6, 7, 8, 9], true)) {
+        if (!in_array($raw['v'] ?? null, [6, 7, 8, 9, 10], true)) {
             $rc = $raw['cells'] ?? null;
             if (!is_array($rc) || !array_is_list($rc) || count($rc) !== $size * $size) {
                 $bad('cells');

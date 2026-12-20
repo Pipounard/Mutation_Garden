@@ -30,7 +30,7 @@ function ensureDialog() {
 function grid(s, gd, kind) {
   const g = gd.garden;
   const garden = s.gardens?.[g];
-  const size = s.grid_size ?? s.grid?.size ?? 3;
+  const size = garden?.size ?? s.grid_size ?? s.grid?.size ?? 3;
   const zone = new Set(gd.zone);
   const bit = kind === 'h' ? 1 : 2;
   // Seule la zone du jardinier est affichée, à sa place autour de lui : 1×1 au niveau 1, 3×3 ensuite

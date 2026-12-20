@@ -51,21 +51,22 @@ final class Engine
             return $s;
         }
         $newLast = $s->mutLast + $steps * $interval;
+        $stats = Stats::played($s->stats, $steps, $interval);
         $zone = Rules::gardenerZone($cat, $s);
         if ($cat['mutations'] === [] && $zone === []) {
-            return $s->with(['mutLast' => $newLast]);
+            return $s->with(['mutLast' => $newLast, 'stats' => $stats]);
         }
         $rng ??= 'random_int';
         $gardens = $s->gardens;
         $disc = $s->discovered;
         $plants = $s->plants;
         $seeds = $s->seeds;
-        $size = $s->gridSize;
         $gpos = Rules::gardenerPos($cat, $s);
         $from = max(1, $steps - Rules::maxMutationSteps($cat) + 1);
         for ($k = $from; $k <= $steps; $k++) {
             $t = $s->mutLast + $k * $interval;
             foreach ($gardens as $g => $cells) {
+                $size = $s->sizeOf($g);
                 $snapshot = $cells;
                 foreach (Rules::mutationCandidates($cat, $snapshot, $size, $t) as $cand) {
                     $idx = $cand['cell'];
@@ -77,19 +78,20 @@ final class Engine
                         $res = $r['result'];
                         $cells[$idx] = Rules::newCell($cat, $s, $res, $t, Rules::ORIGIN_MUTATION);
                         $disc[$res] = true;
+                        $stats = Stats::found(Stats::plant($stats, $res, ['mutated' => 1]), $res, $t);
                     }
                 }
                 $gardens[$g] = $cells;
             }
             if ($gpos !== null) {
-                $gardens[$gpos['g']] = self::gardenerStep($s, $cat, $t, $gardens[$gpos['g']], $gpos['g'], $zone, $plants, $seeds, $rng);
+                $gardens[$gpos['g']] = self::gardenerStep($s, $cat, $t, $gardens[$gpos['g']], $gpos['g'], $zone, $plants, $seeds, $rng, $stats);
             }
         }
-        return $s->with(['gardens' => $gardens, 'discovered' => $disc, 'plants' => $plants, 'seeds' => $seeds, 'mutLast' => $newLast]);
+        return $s->with(['gardens' => $gardens, 'discovered' => $disc, 'plants' => $plants, 'seeds' => $seeds, 'mutLast' => $newLast, 'stats' => $stats]);
     }
 
     /** Un passage du Jardinier à l'instant $t sur les cases de sa zone (stock modifié par référence). */
-    private static function gardenerStep(GameState $s, array $cat, float $t, array $cells, int $g, array $zone, array &$plants, array &$seeds, callable $rng): array
+    private static function gardenerStep(GameState $s, array $cat, float $t, array $cells, int $g, array $zone, array &$plants, array &$seeds, callable $rng, array &$stats): array
     {
         foreach ($zone as $idx) {
             $c = $cells[$idx] ?? null;
@@ -100,18 +102,21 @@ final class Engine
             if (($cfg & Rules::CFG_HARVEST) === 0 || ($plants[$c['plant']] ?? 0) >= Rules::MAX_COUNT) {
                 continue;
             }
-            self::collect($cat, $s, $c, $plants, $seeds, $rng);
+            $won = self::collect($cat, $s, $c, $plants, $seeds, $rng);
+            $stats = Stats::plant($stats, $c['plant'], ['auto' => 1, 'seeds_won' => $won === true ? 1 : 0]);
             $cells[$idx] = null;
             if (($cfg & Rules::CFG_REPLANT) === 0) {
                 continue;
             }
             $pid = $c['plant'];
-            if ($cat['plants'][$pid]['seed_free']) {
-                $cells[$idx] = Rules::newCell($cat, $s, $pid, $t);
-            } elseif (($seeds[$pid] ?? 0) >= 1) {
+            if (!$cat['plants'][$pid]['seed_free']) {
+                if (($seeds[$pid] ?? 0) < 1) {
+                    continue;
+                }
                 $seeds[$pid]--;
-                $cells[$idx] = Rules::newCell($cat, $s, $pid, $t);
             }
+            $cells[$idx] = Rules::newCell($cat, $s, $pid, $t);
+            $stats = Stats::plant($stats, $pid, ['planted' => 1]);
         }
         return $cells;
     }
@@ -150,7 +155,7 @@ final class Engine
         if ($garden < 0 || $garden >= count($s->gardens)) {
             return 'garden_out_of_range';
         }
-        return ($cell < 0 || $cell >= $s->gridSize * $s->gridSize) ? 'cell_out_of_range' : null;
+        return ($cell < 0 || $cell >= count($s->gardens[$garden])) ? 'cell_out_of_range' : null;
     }
 
     public static function plant(GameState $s, array $cat, float $now, string $plantId, int $cell, ?callable $rng = null, int $garden = 0): ActionResult
@@ -178,7 +183,7 @@ final class Engine
         }
         $gardens = $s->gardens;
         $gardens[$garden][$cell] = Rules::newCell($cat, $s, $plantId, $now);
-        return new ActionResult($s->with(['seeds' => $seeds, 'gardens' => $gardens]), true);
+        return new ActionResult($s->with(['seeds' => $seeds, 'gardens' => $gardens, 'stats' => Stats::plant($s->stats, $plantId, ['planted' => 1])]), true);
     }
 
     public static function harvest(GameState $s, array $cat, float $now, int $cell, ?callable $rng = null, int $garden = 0): ActionResult
@@ -206,7 +211,8 @@ final class Engine
         $seedGained = self::collect($cat, $s, $c, $plants, $seeds, $rng ?? 'random_int');
         $gardens = $s->gardens;
         $gardens[$garden][$cell] = null;
-        return new ActionResult($s->with(['plants' => $plants, 'gardens' => $gardens, 'seeds' => $seeds]), true, null, $seedGained);
+        $stats = Stats::plant($s->stats, $c['plant'], ['harvested' => 1, 'seeds_won' => $seedGained === true ? 1 : 0]);
+        return new ActionResult($s->with(['plants' => $plants, 'gardens' => $gardens, 'seeds' => $seeds, 'stats' => $stats]), true, null, $seedGained);
     }
 
     public static function remove(GameState $s, array $cat, float $now, int $cell, ?callable $rng = null, int $garden = 0): ActionResult
@@ -215,12 +221,14 @@ final class Engine
         if ($e = self::cellError($s, $cell, $garden)) {
             return self::fail($s, $e);
         }
-        if ($s->gardens[$garden][$cell] === null) {
+        $c = $s->gardens[$garden][$cell];
+        if ($c === null) {
             return self::fail($s, 'cell_empty');
         }
         $gardens = $s->gardens;
         $gardens[$garden][$cell] = null;
-        return new ActionResult($s->with(['gardens' => $gardens]), true);
+        $stats = Stats::plant($s->stats, $c['plant'], [Rules::status($c, $now) === 'wilted' ? 'lost' : 'pulled' => 1]);
+        return new ActionResult($s->with(['gardens' => $gardens, 'stats' => $stats]), true);
     }
 
     /** Hard reset : partie neuve, aucun RNG, l'ancien état n'est pas lu. */
@@ -243,8 +251,9 @@ final class Engine
         }
         $plants = $s->plants;
         $plants[$plantId] -= $qty;
-        $money = min(Rules::MAX_MONEY, $s->money + Rules::sellValue($cat, $s, $plantId, $qty));
-        return new ActionResult($s->with(['plants' => $plants, 'money' => $money]), true);
+        $gain = Rules::sellValue($cat, $s, $plantId, $qty);
+        $money = min(Rules::MAX_MONEY, $s->money + $gain);
+        return new ActionResult($s->with(['plants' => $plants, 'money' => $money, 'stats' => Stats::sale($s->stats, $plantId, $qty, $gain, $money)]), true);
     }
 
     /** Vend tout le stock d'une plante : la quantité est celle du serveur, récoltes du Jardinier comprises. */
@@ -260,8 +269,9 @@ final class Engine
         }
         $plants = $s->plants;
         $plants[$plantId] = 0;
-        $money = min(Rules::MAX_MONEY, $s->money + Rules::sellValue($cat, $s, $plantId, $qty));
-        return new ActionResult($s->with(['plants' => $plants, 'money' => $money]), true);
+        $gain = Rules::sellValue($cat, $s, $plantId, $qty);
+        $money = min(Rules::MAX_MONEY, $s->money + $gain);
+        return new ActionResult($s->with(['plants' => $plants, 'money' => $money, 'stats' => Stats::sale($s->stats, $plantId, $qty, $gain, $money)]), true);
     }
 
     public static function buySeed(GameState $s, array $cat, float $now, string $plantId, ?callable $rng = null): ActionResult
@@ -288,7 +298,8 @@ final class Engine
         }
         $seeds = $s->seeds;
         $seeds[$plantId] = ($seeds[$plantId] ?? 0) + 1;
-        return new ActionResult($s->with(['money' => $s->money - $price, 'seeds' => $seeds]), true);
+        $stats = Stats::plant(Stats::total($s->stats, ['spent_seeds' => $price]), $plantId, ['seeds_bought' => 1]);
+        return new ActionResult($s->with(['money' => $s->money - $price, 'seeds' => $seeds, 'stats' => $stats]), true);
     }
 
     public static function buyUpgrade(GameState $s, array $cat, float $now, string $upgradeId, ?callable $rng = null): ActionResult
@@ -323,16 +334,22 @@ final class Engine
         }
         $ups = $s->upgrades;
         $ups[$upgradeId] = $level + 1;
-        $changes = ['money' => $s->money - $cost['money'], 'plants' => $plants, 'upgrades' => $ups];
+        $stats = Stats::used(Stats::total($s->stats, ['spent_upgrades' => $cost['money'], 'upgrades_bought' => 1]), $cost['plants']);
+        $changes = ['money' => $s->money - $cost['money'], 'plants' => $plants, 'upgrades' => $ups, 'stats' => $stats];
         $type = $up['effect']['type'];
         if ($type === 'grid_size') {
             $new = Rules::gridSizeFor($cat, $ups);
             $changes['gridSize'] = $new;
-            $changes['gardens'] = array_map(static fn(array $g): array => Rules::remapCells($g, $s->gridSize, $new), $s->gardens);
+            $changes['gardens'] = [Rules::remapCells($s->gardens[0], $s->gridSize, $new)] + $s->gardens;
+        } elseif ($type === 'second_grid_size') {
+            if (isset($s->gardens[1])) {
+                $changes['gardens'] = [1 => Rules::remapCells($s->gardens[1], $s->sizeOf(1), Rules::secondGridSizeFor($cat, $ups))] + $s->gardens;
+                ksort($changes['gardens']);
+            }
         } elseif ($type === 'extra_garden') {
             $g = $s->gardens;
             while (count($g) < Rules::gardenCountFor($cat, $ups)) {
-                $g[] = array_fill(0, $s->gridSize * $s->gridSize, null);
+                $g[] = array_fill(0, Rules::secondGridSizeFor($cat, $ups) ** 2, null);
             }
             $changes['gardens'] = $g;
         }
@@ -358,7 +375,7 @@ final class Engine
         if ($e = self::cellError($s, $cell, $garden)) {
             return self::fail($s, $e);
         }
-        $n = $s->gridSize;
+        $n = $s->sizeOf($garden);
         return new ActionResult($s->with(['gardener' => ['g' => $garden, 'r' => intdiv($cell, $n), 'c' => $cell % $n]]), true);
     }
 
@@ -408,7 +425,7 @@ final class Engine
         $m = Market::fresh($cat);
         $m['open'] = true;
         $m['next_at'] = $now + (float)$cat['market']['first_delay'];
-        return new ActionResult($s->with(['plants' => $plants, 'tokens' => 0, 'market' => $m]), true);
+        return new ActionResult($s->with(['plants' => $plants, 'tokens' => 0, 'market' => $m, 'stats' => Stats::used($s->stats, $cat['market']['open_cost'])]), true);
     }
 
     /** Livre la commande en cours (tout ou rien) ; idempotent : le 2e appel trouve customer === null. */
@@ -442,7 +459,7 @@ final class Engine
         $m['rep'] = min(Market::MAX_REP, $m['rep'] + (int)$cat['market']['types'][$c['type']]['rep'] + ($perfect ? 1 : 0));
         $m['stats']['delivered'] = min(Market::MAX_STAT, $m['stats']['delivered'] + 1);
         $m['stats']['earned'] = min(Rules::MAX_MONEY, $m['stats']['earned'] + $reward);
-        $r = new ActionResult($s->with(['plants' => $plants, 'tokens' => min(Rules::MAX_TOKENS, $s->tokens + $reward), 'market' => $m]), true);
+        $r = new ActionResult($s->with(['plants' => $plants, 'tokens' => min(Rules::MAX_TOKENS, $s->tokens + $reward), 'market' => $m, 'stats' => Stats::used($s->stats, array_column($c['items'], 'qty', 'plant'))]), true);
         $r->reward = $reward;
         $r->perfect = $perfect;
         return $r;
@@ -475,7 +492,7 @@ final class Engine
         }
         $m = $s->market;
         $m['ups'][$id] = $lvl + 1;
-        return new ActionResult($s->with(['tokens' => $s->tokens - $cost, 'market' => $m]), true);
+        return new ActionResult($s->with(['tokens' => $s->tokens - $cost, 'market' => $m, 'stats' => Stats::total($s->stats, ['tokens_spent' => $cost, 'upgrades_bought' => 1])]), true);
     }
 
     /** Plan payé en jetons : plante précédente découverte ET marché ouvert. */
@@ -498,7 +515,7 @@ final class Engine
                 $owned[] = (string)$id;
             }
         }
-        return new ActionResult($s->with(['tokens' => $s->tokens - $cost, 'blueprints' => $owned]), true);
+        return new ActionResult($s->with(['tokens' => $s->tokens - $cost, 'blueprints' => $owned, 'stats' => Stats::total($s->stats, ['tokens_spent' => $cost])]), true);
     }
 
     /** $opaque = id opaque "bpN" ; tout autre id => unknown_recipe. */
@@ -535,6 +552,7 @@ final class Engine
                 $owned[] = (string)$id;
             }
         }
-        return new ActionResult($s->with(['money' => $s->money - (int)$m['blueprint']['money'], 'plants' => $plants, 'blueprints' => $owned]), true);
+        $stats = Stats::used(Stats::total($s->stats, ['spent_blueprints' => (int)$m['blueprint']['money']]), [$prev => $q]);
+        return new ActionResult($s->with(['money' => $s->money - (int)$m['blueprint']['money'], 'plants' => $plants, 'blueprints' => $owned, 'stats' => $stats]), true);
     }
 }

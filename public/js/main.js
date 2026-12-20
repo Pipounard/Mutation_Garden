@@ -6,8 +6,10 @@ import { initMenu } from './ui/menu.js';
 import { renderShop } from './ui/shop.js';
 import { renderBlueprints } from './ui/blueprints.js';
 import { renderMarket } from './ui/market.js';
+import { renderStats } from './ui/stats.js';
 import { T, getLang, applyStatic } from './ui/i18n.js';
 import { loadPrefs, applyTheme, applyLang, loadAutoColors, applyAutoColors } from './prefs.js';
+import { initTabs, fitTabs } from './ui/tabs.js';
 import { initOptions } from './ui/options.js';
 
 const $ = (id) => document.getElementById(id);
@@ -96,23 +98,17 @@ function syncMarketTab(s) {
   const tab = $('tab-market');
   if (!tab) return;
   const locked = (s.market?.status ?? 'locked') === 'locked';
+  const changed = tab.hidden !== locked;
   tab.hidden = locked; // affiché seulement une fois l'orchidée dorée découverte
   tab.disabled = locked;
   tab.setAttribute('aria-disabled', String(locked));
+  if (changed) fitTabs();
   if (locked && tab.getAttribute('aria-selected') === 'true') $('tab-shop').click();
 }
 
-function initTabs() {
-  const tabs = document.querySelectorAll('[role="tab"]');
-  for (const tab of tabs) {
-    tab.addEventListener('click', () => {
-      for (const t of tabs) {
-        const on = t === tab;
-        t.setAttribute('aria-selected', String(on));
-        $(t.getAttribute('aria-controls')).hidden = !on;
-      }
-    });
-  }
+/** Les statistiques ne se dessinent que lorsque leur onglet est ouvert. */
+function syncStats(s) {
+  if (s && !$('panel-stats').hidden) renderStats($('stats'), s);
 }
 
 const prefs = loadPrefs();
@@ -121,7 +117,7 @@ applyLang(prefs.lang);
 applyAutoColors(loadAutoColors());
 applyStatic();
 
-initTabs();
+initTabs((tab) => { if (tab === 'stats') syncStats(getState()); });
 initMenu();
 initGarden($('garden'), actions);
 
@@ -135,6 +131,7 @@ function renderAll(s) {
   }
   renderMarket($('market'), s, actions);
   syncMarketTab(s);
+  syncStats(s);
   const bpKey = JSON.stringify([getLang(), s.money, s.plants, s.blueprints, s.plants_catalog, s.grid_size, s.market?.tokens ?? null]);
   if (bpKey !== bpKeyLast) {
     bpKeyLast = bpKey;
@@ -152,6 +149,7 @@ const options = initOptions($('options'), {
   changeLang: (l) => {
     applyLang(l);
     applyStatic();
+    fitTabs();
     options.sync();
     const s = getState();
     if (s) renderAll(s);

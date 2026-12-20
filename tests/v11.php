@@ -234,12 +234,12 @@ test('v11 migration v8 -> v9 : tokens 0, marche ferme, partie conservee, champs 
     $base = mkt11([], [], null, ['clover' => 9], 0, ['money' => 321])->toArray();
     $v8 = $base; $v8['v'] = 8; unset($v8['tokens'], $v8['market']);
     $n = GameState::fromArray($v8, $c11, $T11);
-    eq(9, GameState::VERSION); eq(9, $n->toArray()['v']); eq(0, $n->tokens); eq(false, $n->market['open']); eq(Market::fresh($c11), $n->market);
+    eq(GameState::VERSION, $n->toArray()['v']); eq(0, $n->tokens); eq(false, $n->market['open']); eq(Market::fresh($c11), $n->market);
     eq(321, $n->money); eq(9, $n->plants['clover']);
     $forged = $v8; $forged['tokens'] = 999; $forged['market'] = $base['market'];
     $f = GameState::fromArray($forged, $c11, $T11); eq(0, $f->tokens, 'tokens v8 ignores'); eq(false, $f->market['open'], 'market v8 ignore');
     $d = dec7(codeArr($v8)); ok($d instanceof GameState && !$d->market['open'], 'import code v8');
-    eq('import_unsupported_version', dec7(codeArr(array_replace($base, ['v' => 10]))), 'v10 refuse');
+    eq('import_unsupported_version', dec7(codeArr(array_replace($base, ['v' => GameState::VERSION + 1]))), 'version suivante refusee');
 });
 test('v11 JDM7 aller-retour : marche, client, jetons, ameliorations restitues', function () use ($c11, $T11, $b9) {
     $s = GameState::fromArray($b9(), $c11, $T11);
@@ -519,4 +519,14 @@ test('v11 source : effectiveMaxLevel est la seule lecture de max_level des ameli
             ok(!preg_match('/\[\'upgrades\'\]\[[^\]]+\]\[\'max_level\'\]|\$up(?:grade)?\[\'max_level\'\]/', $line) || str_contains($line, 'market'), basename($f) . ':' . ($n + 1) . ' lit max_level hors effectiveMaxLevel');
         }
     }
+});
+test('v21 ameliorations du marche : effet et cout de chaque niveau, rien pour une amelioration verrouillee', function () use ($c11, $T11) {
+    $v = fn(GameState $s) => array_column(json_decode((string)json_encode(\View\StateView::build($s, $c11, $T11, 'en')), true)['market']['upgrades'], null, 'id');
+    $s = mkt11(['rep' => 15], ['market_deals' => 2], null, [], 9999); $u = $v($s);
+    eq([0, 10, 20, 30, 40, 50], array_column($u['market_deals']['levels'], 'value')); eq([null, ...$c11['market']['upgrades']['market_deals']['costs']], array_column($u['market_deals']['levels'], 'cost'));
+    eq([20, 30, $c11['market']['upgrades']['market_deals']['costs'][2]], [$u['market_deals']['current'], $u['market_deals']['next'], $u['market_deals']['next_cost']]);
+    // la valeur annoncee est celle obtenue apres achat
+    foreach ($u as $id => $e) { if ($e['locked']) { continue; } $b = Engine::buyMarketUpgrade($s, $c11, $T11, $id, boom()); ok($b->ok, $id . $b->error); eq($e['next'], $v($b->state)[$id]['current'], $id); eq($e['next_cost'], $s->tokens - $b->state->tokens); }
+    eq($c11['market']['delay_base'], $u['market_frequency']['levels'][0]['value']); eq(Market::delay($c11, mkt11([], ['market_frequency' => 3])), $u['market_frequency']['levels'][3]['value']);
+    $n = $v(mkt11(['rep' => 0]))['market_contracts']; eq(['id' => 'market_contracts', 'locked' => true], $n);
 });

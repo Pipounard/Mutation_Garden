@@ -95,6 +95,9 @@ function runSim(array $cat, int $seed, float $horizon): array {
         if ($rid !== null && !$bpT && $prev !== null && isset($s->discovered[$prev]) && !in_array($rid, $s->blueprints, true)) { $must = $cat["mutations"][$rid]["blueprint"]["plants"]; }
         if ($rid !== null && $lay0 === null && isset($cat["upgrades"]["grid_size"]) && Rules::levelUnlocked($cat, $s, 'grid_size', ($s->upgrades['grid_size'] ?? 0) + 1)) { $must = Rules::upgradeCost($cat["upgrades"]["grid_size"], ($s->upgrades["grid_size"] ?? 0) + 1)["plants"]; }
         foreach ($must as $p => $q) { if (($s->plants[$p] ?? 0) < $q) { $forced = (string)$p; } }
+        // 4x4 : des que l'argent est la, le joueur cultive expres la vieille plante demandee
+        $g1 = isset($cat['upgrades']['grid_size']) && ($s->upgrades['grid_size'] ?? 0) === 0 && Rules::isUnlocked($cat, $s, 'grid_size') ? Rules::upgradeCost($cat['upgrades']['grid_size'], 1) : null;
+        if ($forced === null && $g1 !== null && $s->money >= $g1['money']) { foreach ($g1['plants'] as $p => $q) { if (($s->plants[$p] ?? 0) < $q) { $forced = (string)$p; } } }
         if ($forced === null && $SIMLOTUS_ON && isset($s->discovered['golden_orchid']) && !$s->market['open'] && ($s->plants['golden_orchid'] ?? 0) < 5) { $forced = 'golden_orchid'; }
         if ($forced === null && $SIMLOTUS_ON && ($s->market['customer'] ?? null) !== null) { foreach ($s->market['customer']['items'] as $it) { if (($s->plants[$it['plant']] ?? 0) < $it['qty']) { $forced = $it['plant']; break; } } }
         // Graines vendues plante par plante (seed_shop). SIMSHOP = plantes dont le bot vise la vente en priorite
@@ -147,7 +150,10 @@ function runSim(array $cat, int $seed, float $horizon): array {
         // -- jardins
         foreach ($s->gardens as $g => $_) {
             $cells = $s->gardens[$g];
-            foreach ($cells as $i => $c) {
+            $gs0 = $s->sizeOf((int)$g);
+            foreach ($cells as $ci => $c) {
+                $i = intdiv($ci, $gs0) * 100 + $ci % $gs0;   // case du motif : calcule pour le jardin 1, reporte ligne/colonne
+                $i = intdiv($i, 100) >= $size || $i % 100 >= $size ? -2 - $ci : intdiv($i, 100) * $size + $i % 100;
                 if (isset($breed[$i]) && ($c === null || Rules::status($c, $now) === 'growing')) { continue; }
                 if ($breed !== [] && $c !== null && $c['plant'] !== 'clover' && Rules::status($c, $now) === 'growing') { continue; }
                 $isTarget = $lay !== null && $i === $lay[0];
@@ -155,22 +161,22 @@ function runSim(array $cat, int $seed, float $horizon): array {
                 if ($c !== null) {
                     $st = Rules::status($c, $now);
                     $wrong = $isTarget || ($planned !== null && !in_array($c['plant'], $planned, true));
-                    if ($st === 'wilted') { $act(fn($x) => Engine::remove($x, $cat, $now, $i, $rng, $g)); continue; }
+                    if ($st === 'wilted') { $act(fn($x) => Engine::remove($x, $cat, $now, $ci, $rng, $g)); continue; }
                     if ($wrong) {
-                        if ($st === 'mature') { $act(fn($x) => Engine::harvest($x, $cat, $now, $i, $rng, $g)); }
-                        else { $act(fn($x) => Engine::remove($x, $cat, $now, $i, $rng, $g)); }
+                        if ($st === 'mature') { $act(fn($x) => Engine::harvest($x, $cat, $now, $ci, $rng, $g)); }
+                        else { $act(fn($x) => Engine::remove($x, $cat, $now, $ci, $rng, $g)); }
                         continue;
                     }
                     if ($planned !== null) {
                         // support : on le garde jusqu'au bord de la fanaison puis on replante
-                        if ($st === 'mature' && $now >= $c['wilt_at'] - STEP) { $act(fn($x) => Engine::harvest($x, $cat, $now, $i, $rng, $g)); }
+                        if ($st === 'mature' && $now >= $c['wilt_at'] - STEP) { $act(fn($x) => Engine::harvest($x, $cat, $now, $ci, $rng, $g)); }
                         else { continue; }
                     } elseif ($st === 'mature') {
-                        $act(fn($x) => Engine::harvest($x, $cat, $now, $i, $rng, $g));
+                        $act(fn($x) => Engine::harvest($x, $cat, $now, $ci, $rng, $g));
                     } else { continue; }
                 }
                 if ($isTarget || isset($breed[$i])) { continue; }
-                $s2 = $s->gardens[$g][$i];
+                $s2 = $s->gardens[$g][$ci];
                 if ($s2 !== null) { continue; }
                 // plante a poser
                 $choice = null;
@@ -208,7 +214,7 @@ function runSim(array $cat, int $seed, float $horizon): array {
                         $choice = $best;
                     }
                 }
-                if ($choice !== null) { $act(fn($x) => Engine::plant($x, $cat, $now, $choice, $i, $rng, $g)); }
+                if ($choice !== null) { $act(fn($x) => Engine::plant($x, $cat, $now, $choice, $ci, $rng, $g)); }
             }
         }
         // -- liste d'achats (priorite) : [kind, id, cout(money, plants), mustSave]
@@ -241,6 +247,7 @@ function runSim(array $cat, int $seed, float $horizon): array {
         }
         if (isset($cat['upgrades']['grid_size'])) { $items[] = ['up', 'grid_size', null, false]; }
         if (isset($cat['upgrades']['second_garden'])) { $items[] = ['up', 'second_garden', null, false]; }
+        if (isset($cat['upgrades']['second_garden_size'])) { $items[] = ['up', 'second_garden_size', null, false]; }
         $bought = 0;
         foreach ($items as [$kind, $id, $cost, $must]) {
             if ($kind === 'up') {

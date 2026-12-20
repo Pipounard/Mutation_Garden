@@ -2,6 +2,9 @@ import { h, clear } from './dom.js';
 import { T, getLang } from './i18n.js';
 import { formatHMS } from './format.js';
 import { plantIcon, currencyIcon } from './icons.js';
+import { collapsible } from './collapse.js';
+import { createUpgradeCard, updateUpgradeCard } from './upgrade-card.js';
+import { openUpgradeDetail, refreshUpgradeDetail } from './upgrade-detail.js';
 import { customerSprite } from './customer-svg.js';
 
 // Onglet Golden Market. Le serveur décide de tout (temps, prix, tirages, déblocages) : on affiche ce que contient s.market.
@@ -13,6 +16,15 @@ let baseSeconds = 0;
 let baseAt = 0;
 let refreshed = false;
 let lastActions = null;
+let lastS = null;
+
+// Fenêtre de détail : la même que pour les autres améliorations, payée en jetons.
+const DETAIL = {
+  find: (s, id) => [...(s.market?.upgrades ?? []), ...(s.market?.mastery ?? [])].find((u) => u.id === id && !u.locked),
+  cost: (s, cost) => T.costTokens(cost),
+  can: (s, u) => u.can_buy,
+  buy: (actions, id) => (lastS.market.mastery?.some((u) => u.id === id) ? actions.buyMastery(id) : actions.buyMarketUpgrade(id)),
+};
 
 export function stopMarketTimer() {
   if (timer !== null) clearTimeout(timer);
@@ -111,32 +123,35 @@ function statsBlock(m) {
     h('dl', {}, row(T.statDelivered, st.delivered), row(T.statEarned, st.earned), row(T.statVip, st.vip_seen), row(T.statStreak, st.streak), row(T.statBest, st.best_streak)));
 }
 
-function upgradeCard(u, mastery, tokens, actions) {
+function upgradeCard(u, mastery, actions) {
   if (u.locked) {
     return h('div', { class: 'row market-up locked', dataset: { id: u.id } }, h('span', { class: 'label', text: T.marketUpLocked }), h('span', { class: 'muted', text: mastery ? T.masteryLocked : T.marketUpLockedHint }));
   }
-  const maxed = u.next_cost === null;
-  const btn = h('button', { type: 'button', class: 'btn' + (u.can_buy ? ' ready' : ''), text: T.marketBuy, 'aria-label': maxed ? T.max : T.marketBuyAria(u.name, T.costTokens(u.next_cost)) });
-  btn.disabled = !u.can_buy;
-  btn.addEventListener('click', () => {
-    btn.disabled = true; // anti double clic ; le rendu suivant reconstruit le bouton
-    key = null;
-    if (mastery) actions.buyMastery(u.id);
-    else actions.buyMarketUpgrade(u.id);
+  const c = createUpgradeCard({
+    open: () => openUpgradeDetail(lastS, u.id, actions, DETAIL),
+    buy: (btn) => {
+      btn.disabled = true; // anti double clic ; le rendu suivant reconstruit le bouton
+      key = null;
+      DETAIL.buy(actions, u.id);
+    },
   });
-  return h('div', { class: 'row market-up upgrade' + (mastery ? ' mastery' : ''), dataset: { id: u.id } },
-    h('span', { class: 'label', text: `${u.name} (${T.level(u.level, u.max_level)})` }),
-    h('span', { class: 'muted', text: u.description }),
-    h('span', { class: 'cost', text: maxed ? T.max : T.costTokens(u.next_cost) }),
-    btn);
+  updateUpgradeCard(c, u, { costText: u.next_cost === null ? T.max : T.costTokens(u.next_cost), affordable: u.can_buy });
+  c.btn.setAttribute('aria-label', u.next_cost === null ? T.max : T.marketBuyAria(u.name, T.costTokens(u.next_cost)));
+  c.el.classList.add('market-up');
+  c.el.classList.toggle('is-maxed', u.next_cost === null);
+  if (mastery) c.el.classList.add('mastery');
+  c.el.dataset.id = u.id;
+  return c.el;
 }
 
 function upgradesBlock(m, actions) {
-  const sec = h('section', { class: 'market-ups' }, h('h3', { text: T.marketUpgrades }));
-  for (const u of m.upgrades) sec.append(upgradeCard(u, false, m.tokens, actions));
-  const ms = h('section', { class: 'market-mastery' }, h('h3', { text: T.marketMastery }), h('p', { class: 'muted', text: T.marketMasteryHint }));
-  for (const u of m.mastery ?? []) ms.append(upgradeCard(u, true, m.tokens, actions));
-  return [sec, ms];
+  const ups = collapsible('market_ups', T.marketUpgrades);
+  ups.el.classList.add('market-ups');
+  ups.body.append(...m.upgrades.map((u) => upgradeCard(u, false, actions)));
+  const ms = collapsible('market_mastery', T.marketMastery);
+  ms.el.classList.add('market-mastery');
+  ms.body.append(h('p', { class: 'muted', text: T.marketMasteryHint }), ...(m.mastery ?? []).map((u) => upgradeCard(u, true, actions)));
+  return [ups.el, ms.el];
 }
 
 function renderOpen(root, s, actions) {
@@ -149,6 +164,7 @@ function renderOpen(root, s, actions) {
 
 export function renderMarket(root, s, actions) {
   const m = s.market ?? { status: 'locked' };
+  lastS = s;
   const k = JSON.stringify([getLang(), m.status, m.status === 'open' ? { ...m, next_in: 0 } : m, s.plants_catalog]);
   if (k === key) {
     // même contenu : seul le décompte avance (l'état serveur a pu changer next_in)
@@ -156,6 +172,7 @@ export function renderMarket(root, s, actions) {
     return;
   }
   key = k;
+  refreshUpgradeDetail(s);
   stopMarketTimer();
   countEl = null;
   clear(root);

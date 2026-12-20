@@ -171,6 +171,20 @@ const attrs = (r) => { let o = ''; const w = (n) => { for (const [k, v] of Objec
     ok(!other.test(g), `${lang} jardin : aucun melange : ${(g.match(other) || [])[0]}`);
     if (lang === 'fr') { ok(/mûre|fanée/.test(g) && /Case vide/.test(g), 'FR : aria-labels des cases'); ok(/Trèfle à 4 feuilles/.test(g), 'FR : nom 2e plante'); ok(headLabels().includes('Dollars: 120'), 'FR : en-tete argent : ' + headLabels()); ok(headLabels().includes('Trèfle: 4') && /Réserve/.test(headEl.textContent), 'FR : compteur plantes'); }
     else { ok(headLabels().includes('Dollars: 120') && /Stock/.test(headEl.textContent), 'EN : en-tete argent'); }
+    { // onglet Statistiques
+      const { renderStats } = await imp('public/js/ui/stats.js'); const el = new FakeEl('div'); const s = structuredClone(sc.garden); renderStats(el, s); const txt = el.textContent;
+      ok(!/undefined|NaN|\[object/.test(txt), lang + ' statistiques : aucun trou : ' + (txt.match(/.{30}(undefined|NaN|\[object).{10}/) || [])[0]); ok(!other.test(txt), lang + ' statistiques : une seule langue : ' + (txt.match(other) || [])[0]); ok(!/\?\?\?/.test(txt), 'statistiques : aucune plante inconnue');
+      eq(Object.keys(s.stats.plants).length + 2, el.querySelectorAll('tr').length, 'une ligne par plante decouverte');
+      const first = el.children[0]; renderStats(el, s); ok(el.children[0] === first, 'rien de redessine sans changement'); s.money += 5; renderStats(el, s); ok(el.children[0] !== first, 'redessine si changement');
+      s.stats.plants.clover.income = 1234; renderStats(el, s); ok(el.querySelectorAll('.stat-fill').length >= 1, 'barre affichee');
+    }
+    { // derniere minute avant de faner : rouge
+      const s = structuredClone(sc.garden); const cs = (s.gardens?.[0] ?? s.grid).cells; const i = cs.findIndex((c) => c?.status === 'mature'); const red = () => gardenEl.querySelectorAll('.wilt-soon').length;
+      for (const c of cs) if (c?.status === 'mature') c.wilt_at = s.server_time + 120;
+      store2.setState(s); renderGarden(s); eq(0, red(), 'plus d une minute : pas de rouge');
+      cs[i].wilt_at = s.server_time + 59; renderGarden(s); eq(1, red(), 'moins d une minute : rouge');
+      cs[i].status = 'wilted'; renderGarden(s); eq(0, red(), 'fanee : plus de rouge'); store2.setState(sc.garden); renderGarden(sc.garden);
+    }
     // stabilite apres plusieurs rendus : pas de duplication
     const n = gardenEl.querySelectorAll('.cell').length; renderGarden(sc.garden); eq(n, gardenEl.querySelectorAll('.cell').length, 'pas de cellules dupliquees');
   }
@@ -247,8 +261,8 @@ const attrs = (r) => { let o = ''; const w = (n) => { for (const [k, v] of Objec
   const baseS = { money: 5, plants_catalog, plants: { clover: 50, golden_orchid: 6 }, seeds: {}, upgrades: {}, blueprints: [] };
   const item = (plant, name, qty, owned) => ({ plant, name, qty, owned });
   const openM = (customer, extra = {}) => ({ status: 'open', tokens: 42, next_in: 120, customer, stats: { delivered: 3, earned: 99, vip_seen: 1, streak: 2, best_streak: 4 }, rep: { level: 1, points: 7, next_at_points: 15 },
-    upgrades: [{ id: 'market_deals', locked: false, name: 'Good Deals', description: 'More tokens', level: 1, max_level: 5, next_cost: 60, can_buy: false }, { id: 'market_generous', locked: true }],
-    mastery: [{ id: 'mastery_speed', locked: false, name: 'Mastery: Growth', description: 'More levels', level: 0, max_level: 2, next_cost: 250, can_buy: true }, { id: 'mastery_price', locked: true }], ...extra });
+    upgrades: [{ id: 'market_deals', locked: false, name: 'Good Deals', description: 'More tokens', level: 1, max_level: 5, next_cost: 60, can_buy: false, current: 10, next: 20, levels: [{"value":0,"cost":null},{"value":10,"cost":40},{"value":20,"cost":60},{"value":30,"cost":200},{"value":40,"cost":320},{"value":50,"cost":500}], unit: 'bonus_pct' }, { id: 'market_generous', locked: true }],
+    mastery: [{ id: 'mastery_speed', locked: false, name: 'Mastery: Growth', description: 'More levels', level: 0, max_level: 2, next_cost: 250, can_buy: true, current: 0, next: 2, levels: [{"value":0,"cost":null},{"value":2,"cost":250},{"value":4,"cost":600}], unit: 'levels' }, { id: 'mastery_price', locked: true }], ...extra });
   const cust = (type, can = true) => ({ type, name: 'Mabel, Florist', persona: 1, line: 'Good day!', items: [item('clover', 'Clover', 20, can ? 50 : 3), item('sunflower', 'Sunflower', 2, 0)], reward: 77, can_deliver: can });
   globalThis.document.createElementNS = (ns, t) => new FakeEl(t);
   const calls = [];
@@ -281,6 +295,11 @@ const attrs = (r) => { let o = ''; const w = (n) => { for (const [k, v] of Objec
     eq(2, root1.querySelectorAll('.locked').length, `${lang} : entrees verrouillees (amelioration + mastery)`);
     ok(!/market_generous|mastery_price/.test(root1.textContent), `${lang} : id interne jamais affiche`);
     root1.querySelectorAll('.market-mastery')[0].querySelectorAll('button')[0].dispatch('click'); ok(calls.includes('ms:mastery_speed'), `${lang} : achat Mastery`);
+    { // carte et detail identiques a l'onglet Ameliorations
+      const ups = root1.querySelectorAll('.market-ups')[0]; const card = ups.querySelectorAll('.upgrade')[0]; ok(/\+10.?% -> \+20.?%/.test(card.textContent), `${lang} : effet suivant visible : ${card.textContent}`); ok(card.querySelectorAll('button')[0].disabled === true, 'pas assez de jetons');
+      card.listeners.click({ target: card }); const dl = globalThis.document.body.querySelectorAll('.upgrade-dialog').at(-1); eq(6, dl.querySelectorAll('.updet-row').length, `${lang} : 5 niveaux + depart`); eq(1, dl.querySelectorAll('.current').length); ok(/\+50.?%/.test(dl.textContent) && /500/.test(dl.textContent), `${lang} : dernier niveau et cout`); ok(dl.querySelectorAll('.updet-buy')[0].disabled === true);
+      root1.querySelectorAll('.market-mastery')[0].querySelectorAll('.upgrade')[0].listeners.click({ target: null }); calls.length = 0; dl.querySelectorAll('.updet-buy')[0].listeners.click(); ok(calls.includes('ms:mastery_speed'), `${lang} : achat Maitrise depuis le detail`); dl.querySelectorAll('.updet-close')[0].listeners.click();
+    }
     // livraison impossible
     mod.renderMarket(root1, { ...baseS, market: openM(cust('golden', false)) }, acts);
     ok(root1.querySelectorAll('.bubble-foot')[0].querySelectorAll('button')[0].disabled === true, `${lang} : DELIVER desactive si stock insuffisant`);
@@ -373,7 +392,7 @@ const attrs = (r) => { let o = ''; const w = (n) => { for (const [k, v] of Objec
   const ic = await imp('public/js/ui/icons.js', '?v11'); eq('★', ic.plantIcon({ plants_catalog: { a: { icon: '★' } } }, 'a'), 'icone du catalogue'); eq('✿', ic.plantIcon({ plants_catalog: { ...plants_catalog, celestial_lotus: {} } }, 'celestial_lotus'), 'icone lotus ✿');
   const shell = read('src/View/shell.php');
   ok(/id="tab-market"[^>]*disabled hidden/.test(shell) && /id="panel-market"/.test(shell) && /css\/market\.css/.test(shell), 'shell : onglet marche verrouille par defaut, panneau, css');
-  ok(shell.indexOf('id="tab-options"') > shell.indexOf('id="tab-market"'), 'Options en dernier');
+  ok(shell.indexOf('id="tab-options"') > shell.indexOf('id="tab-market"'), 'Options en dernier'); ok(shell.indexOf('id="tab-stats"') > shell.indexOf('id="tab-market"') && shell.indexOf('id="tab-stats"') < shell.indexOf('id="tab-options"'), 'Statistiques juste avant Options'); eq(5, (shell.match(/class="tab-icon"/g) || []).length, 'un symbole par onglet');
   const mcss = read('public/css/market.css').replace(/\/\*[\s\S]*?\*\//g, '');
   ok(!/#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i.test(mcss), 'market.css : aucune couleur en dur'); ok(!/style=|innerHTML/.test(read('public/js/ui/market.js')), 'market.js : sans style inline ni innerHTML');
   const th = read('public/css/themes.css'); for (const v of ['c-rich', 'c-vip', 'c-golden', 'p0', 'p3']) ok(th.includes('--' + v + ':'), 'themes.css : --' + v);

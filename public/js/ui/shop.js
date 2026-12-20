@@ -1,7 +1,8 @@
 import { h, clear } from './dom.js';
 import { collapsible } from './collapse.js';
-import { formatEffect, sellGain } from './format.js';
+import { sellGain } from './format.js';
 import { canAfford, costLabel, openUpgradeDetail, refreshUpgradeDetail } from './upgrade-detail.js';
+import { createUpgradeCard, updateUpgradeCard } from './upgrade-card.js';
 import { T } from './i18n.js';
 import { loadView, saveView } from '../viewprefs.js';
 
@@ -229,52 +230,14 @@ function renderUpgrades(s, actions) {
     const g = groups.get(pid);
     let c = g.cards.get(id);
     if (!c) {
-      c = {
-        el: h('div', { class: 'row upgrade has-detail' }),
-        label: h('span', { class: 'label', role: 'button', tabindex: '0', 'aria-haspopup': 'dialog' }),
-        name: h('span', { class: 'up-name' }),
-        lv: h('span', { class: 'up-level' }),
-        desc: h('span', { class: 'muted' }),
-        effect: h('span', { class: 'effect' }),
-        cost: h('span', { class: 'cost' }),
-        btn: h('button', { type: 'button', class: 'btn', text: T.upgrade, 'data-i18n': 'upgrade' }),
-      };
-      c.btn.addEventListener('click', () => actions.buyUpgrade(id));
-      // toute la carte ouvre le détail ; au clavier, c'est le nom
-      c.el.addEventListener('click', (e) => { if (e.target !== c.btn) openUpgradeDetail(lastS, id, actions); });
-      c.label.addEventListener('keydown', (e) => {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
-        e.preventDefault();
-        openUpgradeDetail(lastS, id, actions);
-      });
-      c.label.append(c.name, c.lv);
-      c.el.append(c.label, c.desc, c.effect, c.cost, c.btn);
+      c = createUpgradeCard({ open: () => openUpgradeDetail(lastS, id, actions), buy: () => actions.buyUpgrade(id) });
       g.cards.set(id, c);
       g.body.append(c.el);
     }
-    const locked = u.next_locked === true;
-    const maxed = u.next_cost === null && !locked;
-    let costText = locked ? (u.next_lock_kind === 'blueprint' ? T.nextLockedBlueprint : T.nextLocked) : T.max;
-    let affordable = false;
-    if (!maxed && !locked) {
-      affordable = canAfford(s, u.next_cost);
-      costText = costLabel(s, u.next_cost);
-    }
-    const bonus = u.bonus_levels ?? 0;
-    c.name.textContent = u.name;
-    c.lv.textContent = ` (${bonus > 0 ? T.levelMastery(u.level, u.max_level, bonus) : T.level(u.level, u.max_level)})`;
-    c.label.setAttribute('aria-label', T.upgradeDetails(u.name));
-    c.el.classList.toggle('has-mastery', bonus > 0);
-    c.desc.textContent = u.description;
-    if (locked) c.effect.textContent = formatEffect(u.unit, u.current);
-    else if (maxed) c.effect.textContent = T.effectMax(formatEffect(u.unit, u.current));
-    else c.effect.textContent = T.effectNext(formatEffect(u.unit, u.current), formatEffect(u.unit, u.next));
-    c.cost.textContent = costText;
-    // texte coupé par « … » : complet au survol
-    c.name.setAttribute('title', u.name);
-    for (const e of [c.desc, c.effect, c.cost]) e.setAttribute('title', e.textContent);
-    c.btn.disabled = maxed || locked || !affordable;
-    c.btn.classList.toggle('ready', !maxed && !locked && affordable);
+    let costText = T.max;
+    if (u.next_locked === true) costText = u.next_lock_kind === 'blueprint' ? T.nextLockedBlueprint : T.nextLocked;
+    else if (u.next_cost !== null) costText = costLabel(s, u.next_cost);
+    updateUpgradeCard(c, u, { costText, affordable: u.next_cost !== null && canAfford(s, u.next_cost) });
   }
   // même ordre que le catalogue, même pour une amélioration débloquée plus tard
   const last = new Map();

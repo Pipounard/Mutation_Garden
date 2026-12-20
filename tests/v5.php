@@ -55,7 +55,7 @@ test('v5/v8 VRAI catalogue : valide, seed_price, 6 ameliorations, valeurs fixees
     eq(50, $r['plants']['lucky_clover']['seed_chance'], 'v8 : chance de base 50'); ok($r['plants']['lucky_clover']['seed_free'] === false);
     eq(40, $r['plants']['lucky_clover']['sell_price']);
     $ls = $r['upgrades']['lucky_seed'];
-    eq(10, $ls['effect']['per_level']); eq(5, $ls['max_level']); eq(100, $ls['max_pct']); eq(['lucky_clover' => 2], $ls['cost']['plants']); eq(60, $ls['cost']['money']);
+    eq(10, $ls['effect']['per_level']); eq(5, $ls['max_level']); eq(100, $ls['max_pct']); eq(['lucky_clover' => 2], $ls['cost']['plants']); eq(80, $ls['cost']['money']);
     ok($r['plants']['lucky_clover']['seed_chance'] + $ls['max_level'] * $ls['effect']['per_level'] >= 100, 'invariant : atteint 100 %');
     foreach (['clover_speed', 'clover_price', 'lucky_price', 'lucky_speed', 'lucky_mutation', 'lucky_seed'] as $id) { ok(isset($r['upgrades'][$id]), "amelioration $id"); }
     ok(count($r['upgrades']) >= 22);

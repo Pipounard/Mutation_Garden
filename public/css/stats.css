@@ -1,0 +1,46 @@
+/* Onglet Statistiques : tuiles, listes, barres d'une seule mesure, tableau par plante. Couleurs : variables de themes.css. */
+.stats { display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
+.stat-intro { margin: 0; font-size: .8rem; color: var(--muted); }
+.stat-section h3 { margin: 0 0 .6rem; padding-bottom: .25rem; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); border-bottom: 2px dashed var(--seam); }
+
+.stat-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+.stat-tile {
+  display: flex; flex-direction: column; gap: .2rem; min-width: 0; padding: .6rem .75rem;
+  background: var(--panel2); border: 2px solid var(--seam); box-shadow: 3px 3px 0 var(--hard);
+}
+.stat-label { font-size: .72rem; color: var(--muted); }
+.stat-value { font-size: 1.45rem; line-height: 1.1; color: var(--fg); overflow-wrap: anywhere; }
+
+.stat-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0 1.6rem; margin: 0; }
+.stat-list > div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .32rem 0; border-bottom: 1px solid var(--seam); font-size: .82rem; }
+.stat-list dt { color: var(--muted); }
+.stat-list dd { margin: 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+
+.stat-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 1rem 1.6rem; margin-top: 1rem; }
+.stat-chart { min-width: 0; }
+.stat-chart h4 { margin: 0 0 .4rem; font-size: .8rem; }
+.stat-chart .muted { margin: 0; font-size: .8rem; }
+.stat-bars { display: grid; gap: .15rem; margin: 0; padding: 0; list-style: none; }
+.stat-bars li { display: grid; grid-template-columns: 8.5rem minmax(2rem, 1fr) 4.6rem 3.4rem; align-items: center; gap: .6rem; padding: .18rem 0; font-size: .78rem; }
+.stat-bars li:hover { background: var(--panel2); }
+.stat-bar-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.stat-ico { display: inline-block; width: 1.3em; }
+.stat-track { display: block; height: .7rem; border-left: 1px solid var(--border); }
+.stat-fill { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; }
+.stat-bar-val { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.stat-bar-pct { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+
+.stat-table-wrap { overflow-x: auto; border: 2px solid var(--seam); scrollbar-color: var(--border) var(--panel); }
+.stat-table { width: 100%; border-collapse: collapse; font-size: .76rem; font-variant-numeric: tabular-nums; }
+.stat-table th, .stat-table td { padding: .4rem .6rem; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--seam); }
+.stat-table thead th { vertical-align: bottom; color: var(--muted); background: var(--panel2); }
+.stat-table th:first-child { position: sticky; left: 0; text-align: left; background: var(--panel2); }
+.stat-table tbody tr:hover td { background: var(--panel2); }
+.stat-table .stat-total th, .stat-table .stat-total td { font-weight: 700; border-top: 2px solid var(--border); border-bottom: 0; }
+
+@media (max-width: 600px) {
+  .stat-value { font-size: 1.2rem; }
+  .stat-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat-list, .stat-charts { grid-template-columns: minmax(0, 1fr); }
+  .stat-bars li { grid-template-columns: 7rem minmax(1.5rem, 1fr) 4.2rem 3.2rem; gap: .4rem; }
+}

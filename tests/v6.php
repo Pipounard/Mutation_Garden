@@ -8,7 +8,7 @@ use Game\{Rules, GameState, Engine};
 $real6 = \Http\Boot::catalog();
 $T6 = 1000000.0;
 const BOTH6 = ['clover' => true, 'lucky_clover' => true];
-const NEW6 = 24; // ameliorations v9 + jardinier (verrouillees tant que tournesol non decouvert)
+const NEW6 = 25; // ameliorations v9 + jardinier (verrouillees tant que tournesol non decouvert)
 function st6(array $over = [], ?array $cat = null): GameState {
     global $real6, $T6;
     return mk($cat ?? $real6, $T6, $over);
@@ -164,7 +164,7 @@ test('v6 Engine : frontiere clover_speed 1 -> 2 deverrouille clover_price (meme 
     ok(isset($v['upgrades']['clover_price']), 'le state de la reponse du MEME achat contient deja clover_price');
     $r4 = Engine::buyUpgrade($r3->state, $real6, $T6, 'clover_price', boom()); ok($r4->ok, 'clover_price achetable a clover_speed 2 : ' . (string)$r4->error);
     eq(1, $r4->state->upgrades['clover_price']);
-    eq($r3->state->money - 20, $r4->state->money, 'cout niveau 1 : 20 $'); eq($r3->state->plants['clover'] - 10, $r4->state->plants['clover'], '10 trefles');
+    eq($r3->state->money - 25, $r4->state->money, 'cout niveau 1 : 25 $'); eq($r3->state->plants['clover'] - 10, $r4->state->plants['clover'], '10 trefles');
 });
 test('v6 Engine : lucky_* exigent la decouverte ; lucky_price exige en plus lucky_speed >= 2 (frontieres)', function () use ($real6, $T6) {
     $rich = ['money' => 1000000, 'plants' => ['clover' => 1000, 'lucky_clover' => 1000]];
@@ -307,7 +307,7 @@ test('v6 anglais : coquille HTML (lang=en, titre, onglets, noscript, page d erre
     $html = \View\shell(str_repeat('a', 64));
     ok(str_contains($html, '<html lang="en"') && !str_contains($html, 'lang="fr"'), 'lang=en');
     ok(str_contains($html, '<title>Mutation Garden</title>'), 'titre');
-    ok(preg_match('#data-tab="shop"[^>]*>Upgrades</button>#', $html) === 1 && preg_match('#data-tab="blueprints"[^>]*>Blueprints</button>#', $html) === 1 && preg_match('#data-tab="options"[^>]*>Options</button>#', $html) === 1, 'onglets du carnet Upgrades / Blueprints / Options');
+    ok(preg_match('#data-tab="shop".*?>Upgrades</span></button>#', $html) === 1 && preg_match('#data-tab="blueprints".*?>Blueprints</span></button>#', $html) === 1 && preg_match('#data-tab="options".*?>Options</span></button>#', $html) === 1, 'onglets du carnet Upgrades / Blueprints / Options');
     $visible = html_entity_decode(strip_tags((string)preg_replace('#<(script|style)[^>]*>.*?</\1>#s', '', $html)));
     preg_match_all('/(?:aria-label|title|alt|placeholder)="([^"]*)"/', $html, $m);
     foreach (array_merge([$visible], $m[1]) as $t) { eq([], fr_hits($t), 'shell : ' . trim(substr($t, 0, 80))); }

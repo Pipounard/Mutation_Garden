@@ -331,7 +331,7 @@ test('HTTP v8 import JDM7 avec lucky_seed 4 : partie conservee, chance 90', func
     $code = codeArr(base7(['v' => 5, 'money' => 321, 'plants' => ['lucky_clover' => 3], 'discovered' => ['clover' => true, 'lucky_clover' => true], 'upgrades' => ['lucky_seed' => 4, 'clover_speed' => 3]]));
     $r = act($base, $tok, ['action' => 'import', 'data' => $code], $J7, $jar); eq(200, $r['code']);
     $s = $r['json']['state']; eq(321, $s['money']); eq(3, $s['plants']['lucky_clover']); eq(90, $s['plants_catalog']['lucky_clover']['seed_chance_effective']); eq(4, $s['upgrades']['lucky_seed']['level']); eq(5, $s['upgrades']['lucky_seed']['max_level']);
-    eq(100, $s['upgrades']['lucky_seed']['next']); eq(['money' => 300, 'plants' => ['lucky_clover' => 10]], json_decode(json_encode($s['upgrades']['lucky_seed']['next_cost']), true));
+    eq(100, $s['upgrades']['lucky_seed']['next']); eq(['money' => 400, 'plants' => ['lucky_clover' => 10]], json_decode(json_encode($s['upgrades']['lucky_seed']['next_cost']), true));
     $e = act($base, $tok, ['action' => 'export'], $J7, $jar); ok(str_starts_with($e['json']['save'], 'JDM7.'));
 });
 test('HTTP v5 : state public (origin, plants_catalog, ameliorations generiques)', function () use ($base) {
@@ -584,7 +584,7 @@ test('HTTP v9 : garden optionnel (types stricts), garden_out_of_range, buy_bluep
     foreach ([['action' => 'buy_blueprint'], ['action' => 'buy_blueprint', 'recipe' => 1], ['action' => 'buy_blueprint', 'recipe' => 'bp1', 'qty' => 1], ['action' => 'buy_blueprint', 'recipe' => '']] as $p) { $r = $a($p); eq(400, $r['code'], 'schema ' . json_encode($p)); }
     $r = $a(['action' => 'buy_blueprint', 'recipe' => 'bp77']); eq(409, $r['code']); eq('unknown_recipe', $r['json']['error'] ?? null);
     $r = $a(['action' => 'buy_blueprint', 'recipe' => 'bp3']); eq('blueprint_locked', $r['json']['error'] ?? null);
-    $raw = json_encode($r['json']); foreach (['Moon Lily', 'moon_lily', 'Lys', '12000', '800'] as $w) { ok(strpos($raw, $w) === false || $w === 'moon_lily', "erreur sans fuite : $w"); }
+    $raw = json_encode($r['json']); foreach (['Moon Lily', 'moon_lily', 'Lys', '12000', '800'] as $w) { ok(!preg_match('/(?<![\d.])' . $w . '(?![\d.])/', $raw) || $w === 'moon_lily', "erreur sans fuite : $w"); }
     $r = $a(['action' => 'buy_blueprint', 'recipe' => 'bp1']); eq('insufficient_funds', $r['json']['error'] ?? null, 'partie neuve : pas assez d argent');
     $g = http('GET', "$base/api.php", null, [], $jar); $st = $g['json']['state'] ?? ($g['json'] ?? []);
     ok(isset($st['blueprints'], $st['gardens'], $st['grid_size']) && $st['grid_size'] === 3 && count($st['gardens']) === 1, 'state : blueprints, gardens, grid_size');

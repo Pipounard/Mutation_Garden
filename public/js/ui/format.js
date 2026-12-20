@@ -18,6 +18,8 @@ export function formatEffect(unit, value) {
   if (unit === 'size') return `${v}x${v}`;
   if (unit === 'count') return String(v);
   if (unit === 'lock') return v > 0 ? T.unitOpen : T.unitLocked;
+  if (unit === 'contracts') return T.contractLevel(v);
+  if (unit === 'levels') return T.bonusLevels(v);
   if (unit === 'gardener') return T.gardenerRank(v);
   if (unit === 'bonus_pct') return T.fmtBonus(v);
   if (unit === 'bp') return T.fmtPct(Number((v / 100).toFixed(2)));

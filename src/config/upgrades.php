@@ -9,7 +9,7 @@ return [
         'effect' => ['type' => 'grow_time_pct', 'plant' => 'clover', 'per_level' => 10],
         'max_level' => 3,
         'min_grow_seconds' => 30,
-        'cost' => ['plants' => ['clover' => 2], 'money' => 10],
+        'cost' => ['plants' => ['clover' => 3], 'money' => 15],
     ],
     'clover_price' => [
         'name' => ['en' => 'Clover Price', 'fr' => 'Prix du trèfle'],
@@ -17,7 +17,7 @@ return [
         'effect' => ['type' => 'sell_price_pct', 'plant' => 'clover', 'per_level' => 10],
         'max_level' => 4,
         'requires' => [['type' => 'upgrade_level', 'upgrade' => 'clover_speed', 'min' => 2]],
-        'cost' => ['plants' => ['clover' => 10], 'money' => 20],
+        'cost' => ['plants' => ['clover' => 10], 'money' => 25],
     ],
     'lucky_speed' => [
         'name' => ['en' => 'Four-Leaf Clover Fertilizer', 'fr' => 'Engrais du trèfle à 4 feuilles'],
@@ -26,7 +26,7 @@ return [
         'max_level' => 5,
         'min_grow_seconds' => 90,
         'requires' => [['type' => 'discovered', 'plant' => 'lucky_clover']],
-        'cost' => ['plants' => ['lucky_clover' => 1], 'money' => 40],
+        'cost' => ['plants' => ['lucky_clover' => 1], 'money' => 50],
     ],
     'lucky_price' => [
         'name' => ['en' => 'Four-Leaf Clover Price', 'fr' => 'Prix du trèfle à 4 feuilles'],
@@ -37,7 +37,7 @@ return [
             ['type' => 'discovered', 'plant' => 'lucky_clover'],
             ['type' => 'upgrade_level', 'upgrade' => 'lucky_speed', 'min' => 2],
         ],
-        'cost' => ['plants' => ['lucky_clover' => 1], 'money' => 25],
+        'cost' => ['plants' => ['lucky_clover' => 1], 'money' => 40],
     ],
     'lucky_mutation' => [
         'name' => ['en' => 'Mutation Chance', 'fr' => 'Chance de mutation'],
@@ -46,7 +46,7 @@ return [
         'max_level' => 5,
         'max_bp' => 1200,
         'requires' => [['type' => 'discovered', 'plant' => 'lucky_clover']],
-        'cost' => ['plants' => ['lucky_clover' => 3], 'money' => 100],
+        'cost' => ['plants' => ['lucky_clover' => 3], 'money' => 120],
     ],
     'lucky_seed' => [
         'name' => ['en' => 'Seed Chance', 'fr' => 'Chance de graine'],
@@ -55,7 +55,7 @@ return [
         'max_level' => 5,
         'max_pct' => 100,
         'requires' => [['type' => 'discovered', 'plant' => 'lucky_clover']],
-        'cost' => ['plants' => ['lucky_clover' => 2], 'money' => 60],
+        'cost' => ['plants' => ['lucky_clover' => 2], 'money' => 80],
     ],
     'sunflower_speed' => [
         'name' => ['en' => 'Sunflower Fertilizer', 'fr' => 'Engrais du tournesol'],
@@ -64,7 +64,7 @@ return [
         'max_level' => 5,
         'min_grow_seconds' => 100,
         'requires' => [['type' => 'discovered', 'plant' => 'sunflower']],
-        'cost' => ['plants' => ['sunflower' => 2], 'money' => 120],
+        'cost' => ['plants' => ['sunflower' => 2], 'money' => 200],
     ],
     'sunflower_price' => [
         'name' => ['en' => 'Sunflower Price', 'fr' => 'Prix du tournesol'],
@@ -75,7 +75,7 @@ return [
             ['type' => 'discovered', 'plant' => 'sunflower'],
             ['type' => 'upgrade_level', 'upgrade' => 'sunflower_speed', 'min' => 2],
         ],
-        'cost' => ['plants' => ['sunflower' => 1], 'money' => 120],
+        'cost' => ['plants' => ['sunflower' => 1], 'money' => 180],
     ],
     'sunflower_mutation' => [
         'name' => ['en' => 'Sunflower Mutation Chance', 'fr' => 'Chance de mutation du tournesol'],
@@ -84,7 +84,7 @@ return [
         'max_level' => 4,
         'max_bp' => 1600,
         'requires' => [['type' => 'discovered', 'plant' => 'sunflower']],
-        'cost' => ['plants' => ['sunflower' => 3], 'money' => 500],
+        'cost' => ['plants' => ['sunflower' => 3], 'money' => 600],
     ],
     'sunflower_seed' => [
         'name' => ['en' => 'Sunflower Seed Chance', 'fr' => 'Chance de graine du tournesol'],
@@ -93,7 +93,7 @@ return [
         'max_level' => 2,
         'max_pct' => 100,
         'requires' => [['type' => 'discovered', 'plant' => 'sunflower']],
-        'cost' => ['plants' => ['sunflower' => 2], 'money' => 400],
+        'cost' => ['plants' => ['sunflower' => 2], 'money' => 500],
     ],
     'moon_lily_speed' => [
         'name' => ['en' => 'Moon Lily Fertilizer', 'fr' => 'Engrais du lys lunaire'],
@@ -102,7 +102,7 @@ return [
         'max_level' => 3,
         'min_grow_seconds' => 150,
         'requires' => [['type' => 'discovered', 'plant' => 'moon_lily']],
-        'cost' => ['plants' => ['moon_lily' => 2], 'money' => 1000],
+        'cost' => ['plants' => ['moon_lily' => 2], 'money' => 1200],
     ],
     'moon_lily_price' => [
         'name' => ['en' => 'Moon Lily Price', 'fr' => 'Prix du lys lunaire'],
@@ -113,7 +113,7 @@ return [
             ['type' => 'discovered', 'plant' => 'moon_lily'],
             ['type' => 'upgrade_level', 'upgrade' => 'moon_lily_speed', 'min' => 2],
         ],
-        'cost' => ['plants' => ['moon_lily' => 1], 'money' => 900],
+        'cost' => ['plants' => ['moon_lily' => 1], 'money' => 1200],
     ],
     'moon_lily_mutation' => [
         'name' => ['en' => 'Moon Lily Mutation Chance', 'fr' => 'Chance de mutation du lys lunaire'],
@@ -122,7 +122,7 @@ return [
         'max_level' => 6,
         'max_bp' => 2100,
         'requires' => [['type' => 'discovered', 'plant' => 'moon_lily']],
-        'cost' => ['plants' => ['moon_lily' => 3], 'money' => 3000],
+        'cost' => ['plants' => ['moon_lily' => 3], 'money' => 4000],
     ],
     'moon_lily_seed' => [
         'name' => ['en' => 'Moon Lily Seed Chance', 'fr' => 'Chance de graine du lys lunaire'],
@@ -131,7 +131,7 @@ return [
         'max_level' => 2,
         'max_pct' => 100,
         'requires' => [['type' => 'discovered', 'plant' => 'moon_lily']],
-        'cost' => ['plants' => ['moon_lily' => 2], 'money' => 3000],
+        'cost' => ['plants' => ['moon_lily' => 2], 'money' => 4000],
     ],
     'golden_orchid_speed' => [
         'name' => ['en' => 'Golden Orchid Fertilizer', 'fr' => 'Engrais de l\'orchidée dorée'],
@@ -140,7 +140,7 @@ return [
         'max_level' => 10,
         'min_grow_seconds' => 240,
         'requires' => [['type' => 'discovered', 'plant' => 'golden_orchid']],
-        'cost' => ['plants' => ['golden_orchid' => 1], 'money' => 1200],
+        'cost' => ['plants' => ['golden_orchid' => 1], 'money' => 2500],
     ],
     'golden_orchid_price' => [
         'name' => ['en' => 'Golden Orchid Price', 'fr' => 'Prix de l\'orchidée dorée'],
@@ -151,7 +151,7 @@ return [
             ['type' => 'discovered', 'plant' => 'golden_orchid'],
             ['type' => 'upgrade_level', 'upgrade' => 'golden_orchid_speed', 'min' => 2],
         ],
-        'cost' => ['plants' => ['golden_orchid' => 4], 'money' => 15000],
+        'cost' => ['plants' => ['golden_orchid' => 2], 'money' => 10000],
     ],
     'golden_orchid_mutation' => [
         'name' => ['en' => 'Golden Orchid Mutation Chance', 'fr' => 'Chance de mutation de l\'orchidée dorée'],
@@ -160,7 +160,7 @@ return [
         'max_level' => 8,
         'max_bp' => 2300,
         'requires' => [['type' => 'discovered', 'plant' => 'golden_orchid']],
-        'cost' => ['plants' => ['golden_orchid' => 3], 'money' => 15000],
+        'cost' => ['plants' => ['golden_orchid' => 2], 'money' => 15000],
     ],
     'golden_orchid_seed' => [
         'name' => ['en' => 'Golden Orchid Seed Chance', 'fr' => 'Chance de graine de l\'orchidée dorée'],
@@ -171,6 +171,7 @@ return [
         'requires' => [['type' => 'discovered', 'plant' => 'golden_orchid']],
         'cost' => ['plants' => ['golden_orchid' => 2], 'money' => 18000],
     ],
+    // Prix du jardin : certains paliers réclament une vieille plante en très grande quantité (trèfles surtout), les autres non.
     // Paliers espacés : 4x4 au tournesol, second jardin au lys lunaire, 5x5 avec le plan du lotus.
     // Le 5x5 ne peut pas attendre la découverte du lotus : la recette du lotus exige une grille 5x5.
     'grid_size' => [
@@ -182,7 +183,11 @@ return [
         'level_requires' => [
             2 => [['type' => 'blueprint', 'recipe' => 'celestial_alignment']],
         ],
-        'cost' => ['plants' => ['sunflower' => 2], 'money' => 400],
+        'cost' => ['plants' => ['clover' => 100], 'money' => 1500],
+        'level_costs' => [
+            1 => ['money' => 1500, 'plants' => ['clover' => 100]],
+            2 => ['money' => 25000, 'plants' => ['moon_lily' => 5]],
+        ],
     ],
     'second_garden' => [
         'name' => ['en' => 'Second Garden', 'fr' => 'Second jardin'],
@@ -190,7 +195,26 @@ return [
         'effect' => ['type' => 'extra_garden', 'per_level' => 1],
         'max_level' => 1,
         'requires' => [['type' => 'discovered', 'plant' => 'moon_lily']],
-        'cost' => ['plants' => ['sunflower' => 8], 'money' => 3000],
+        'cost' => ['plants' => ['sunflower' => 10], 'money' => 5000],
+    ],
+    // Le second jardin commence en 3x3 et grandit à part : 4x4 à l'orchidée dorée, 5x5 au lotus céleste.
+    'second_garden_size' => [
+        'name' => ['en' => 'Second Garden Size', 'fr' => 'Taille du second jardin'],
+        'description' => ['en' => 'Increases the second garden size', 'fr' => 'Augmente la taille du second jardin'],
+        'effect' => ['type' => 'second_grid_size', 'per_level' => 1],
+        'max_level' => 2,
+        'requires' => [
+            ['type' => 'discovered', 'plant' => 'golden_orchid'],
+            ['type' => 'upgrade_level', 'upgrade' => 'second_garden', 'min' => 1],
+        ],
+        'level_requires' => [
+            2 => [['type' => 'discovered', 'plant' => 'celestial_lotus']],
+        ],
+        'cost' => ['plants' => ['clover' => 1000], 'money' => 60000],
+        'level_costs' => [
+            1 => ['money' => 60000, 'plants' => ['clover' => 1000]],
+            2 => ['money' => 400000, 'plants' => ['lucky_clover' => 1000]],
+        ],
     ],
     // Achat de graines : une amélioration par plante, payée en argent et avec cette plante (obtenue par récolte ou mutation).
     // 'seed_shop' (trèfle à 4 feuilles) garde son identifiant d'origine.
@@ -200,7 +224,7 @@ return [
         'effect' => ['type' => 'seed_shop', 'plant' => 'lucky_clover', 'per_level' => 1],
         'max_level' => 1,
         'requires' => [['type' => 'discovered', 'plant' => 'lucky_clover']],
-        'cost' => ['plants' => ['lucky_clover' => 8], 'money' => 1000],
+        'cost' => ['plants' => ['lucky_clover' => 8], 'money' => 1200],
     ],
     'sunflower_shop' => [
         'name' => ['en' => 'Sunflower Seed Sale', 'fr' => 'Vente de graines de tournesol'],
@@ -208,7 +232,7 @@ return [
         'effect' => ['type' => 'seed_shop', 'plant' => 'sunflower', 'per_level' => 1],
         'max_level' => 1,
         'requires' => [['type' => 'discovered', 'plant' => 'sunflower']],
-        'cost' => ['plants' => ['sunflower' => 6], 'money' => 2500],
+        'cost' => ['plants' => ['sunflower' => 6], 'money' => 3000],
     ],
     'moon_lily_shop' => [
         'name' => ['en' => 'Moon Lily Seed Sale', 'fr' => 'Vente de graines de lys lunaire'],
@@ -216,7 +240,7 @@ return [
         'effect' => ['type' => 'seed_shop', 'plant' => 'moon_lily', 'per_level' => 1],
         'max_level' => 1,
         'requires' => [['type' => 'discovered', 'plant' => 'moon_lily']],
-        'cost' => ['plants' => ['moon_lily' => 4], 'money' => 15000],
+        'cost' => ['plants' => ['moon_lily' => 4], 'money' => 16000],
     ],
     'golden_orchid_shop' => [
         'name' => ['en' => 'Golden Orchid Seed Sale', 'fr' => 'Vente de graines d\'orchidée dorée'],
@@ -224,7 +248,7 @@ return [
         'effect' => ['type' => 'seed_shop', 'plant' => 'golden_orchid', 'per_level' => 1],
         'max_level' => 1,
         'requires' => [['type' => 'discovered', 'plant' => 'golden_orchid']],
-        'cost' => ['plants' => ['golden_orchid' => 3], 'money' => 50000],
+        'cost' => ['plants' => ['golden_orchid' => 3], 'money' => 55000],
     ],
     // Jardinier : récolte et replante automatiquement autour de lui (1, 5 puis 9 cases). Un seul par partie.
     'gardener' => [
@@ -237,11 +261,11 @@ return [
             2 => [['type' => 'discovered', 'plant' => 'moon_lily']],
             3 => [['type' => 'discovered', 'plant' => 'moon_lily']],
         ],
-        'cost' => ['plants' => ['sunflower' => 5], 'money' => 600],
+        'cost' => ['plants' => ['sunflower' => 5], 'money' => 1200],
         'level_costs' => [
-            1 => ['money' => 600, 'plants' => ['sunflower' => 5]],
-            2 => ['money' => 3000, 'plants' => ['moon_lily' => 2]],
-            3 => ['money' => 5000, 'plants' => ['moon_lily' => 3]],
+            1 => ['money' => 1200, 'plants' => ['sunflower' => 5]],
+            2 => ['money' => 8000, 'plants' => ['moon_lily' => 3]],
+            3 => ['money' => 20000, 'plants' => ['lucky_clover' => 200]],
         ],
     ],
     // Terreau durable : allonge globalement le délai avant que les plantes ne fanent (+50 % par niveau).
@@ -258,9 +282,9 @@ return [
         'cost' => ['plants' => ['lucky_clover' => 4], 'money' => 300],
         'level_costs' => [
             1 => ['money' => 300, 'plants' => ['lucky_clover' => 4]],
-            2 => ['money' => 1200, 'plants' => ['lucky_clover' => 8]],
-            3 => ['money' => 4000, 'plants' => ['sunflower' => 4]],
-            4 => ['money' => 15000, 'plants' => ['moon_lily' => 4]],
+            2 => ['money' => 1500, 'plants' => ['clover' => 200]],
+            3 => ['money' => 5000, 'plants' => ['sunflower' => 6]],
+            4 => ['money' => 25000, 'plants' => ['moon_lily' => 5]],
         ],
     ],
     'lotus_speed' => [
@@ -270,7 +294,7 @@ return [
         'max_level' => 5,
         'min_grow_seconds' => 360,
         'requires' => [['type' => 'discovered', 'plant' => 'celestial_lotus']],
-        'cost' => ['plants' => ['celestial_lotus' => 1], 'money' => 20000],
+        'cost' => ['plants' => ['celestial_lotus' => 1], 'money' => 25000],
     ],
     'lotus_price' => [
         'name' => ['en' => 'Celestial Lotus Price', 'fr' => 'Prix du lotus céleste'],
@@ -281,7 +305,7 @@ return [
             ['type' => 'discovered', 'plant' => 'celestial_lotus'],
             ['type' => 'upgrade_level', 'upgrade' => 'lotus_speed', 'min' => 2],
         ],
-        'cost' => ['plants' => ['celestial_lotus' => 1], 'money' => 30000],
+        'cost' => ['plants' => ['celestial_lotus' => 1], 'money' => 35000],
     ],
     'lotus_mutation' => [
         'name' => ['en' => 'Celestial Lotus Mutation Chance', 'fr' => 'Chance de mutation du lotus céleste'],
@@ -290,7 +314,7 @@ return [
         'max_level' => 5,
         'max_bp' => 1000,
         'requires' => [['type' => 'discovered', 'plant' => 'celestial_lotus']],
-        'cost' => ['plants' => ['celestial_lotus' => 1], 'money' => 50000],
+        'cost' => ['plants' => ['celestial_lotus' => 1], 'money' => 60000],
     ],
     'lotus_seed' => [
         'name' => ['en' => 'Celestial Lotus Seed Chance', 'fr' => 'Chance de graine du lotus céleste'],
@@ -299,7 +323,7 @@ return [
         'max_level' => 5,
         'max_pct' => 100,
         'requires' => [['type' => 'discovered', 'plant' => 'celestial_lotus']],
-        'cost' => ['plants' => ['celestial_lotus' => 1], 'money' => 40000],
+        'cost' => ['plants' => ['celestial_lotus' => 1], 'money' => 50000],
     ],
     'lotus_shop' => [
         'name' => ['en' => 'Celestial Lotus Seed Sale', 'fr' => 'Vente de graines de lotus céleste'],
@@ -307,6 +331,6 @@ return [
         'effect' => ['type' => 'seed_shop', 'plant' => 'celestial_lotus', 'per_level' => 1],
         'max_level' => 1,
         'requires' => [['type' => 'discovered', 'plant' => 'celestial_lotus']],
-        'cost' => ['plants' => ['celestial_lotus' => 2], 'money' => 150000],
+        'cost' => ['plants' => ['celestial_lotus' => 2], 'money' => 200000],
     ],
 ];

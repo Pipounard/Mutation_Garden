@@ -43,7 +43,19 @@
   transform: translateY(.35rem);
   transition: transform .08s;
 }
-#tab-options { margin-left: auto; } /* calé à droite du carnet */
+.tabs button { white-space: nowrap; }
+@media (min-width: 601px) and (max-width: 1599px) {
+  .tabs { gap: .2rem; left: .6rem; right: .6rem; }
+  .tabs button { font-size: .68rem; letter-spacing: .02em; padding: .45rem .5rem .55rem; }
+}
+#tab-stats { margin-left: auto; } /* Statistiques et Options calés à droite du carnet */
+/* Trop d'onglets pour la largeur (ui/tabs.js) : le symbole remplace le nom. */
+.tabs button { flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: .4rem; }
+.tabs button[hidden] { display: none; }
+.tab-icon { display: none; width: 1.15rem; height: 1.15rem; fill: currentColor; }
+.tab-icon .line { fill: none; stroke: currentColor; stroke-width: 1.6; }
+.tabs-compact .tab-icon { display: block; }
+.tabs-compact button:not([aria-selected="true"]) .tab-text, .tabs-icons .tab-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .tabs button:hover { transform: translateY(.15rem); }
 .tabs button[aria-selected="true"] { background: var(--kraft); transform: translateY(2px); box-shadow: 3px 0 0 var(--hard); }
 
@@ -133,7 +145,7 @@ body { display: flex; flex-direction: column; overflow: hidden; }
   .notebook { padding-top: 3rem; }
   .notebook::before, .notebook::after { display: none; }
   .tabs { left: 0; right: 0; gap: .2rem; }
-  .tabs button { flex: 1 1 auto; min-width: 0; padding: .3rem .25rem; font-size: .62rem; letter-spacing: 0; }
+  .tabs button { flex: 1 0 auto; min-width: 0; padding: .3rem .25rem; font-size: .62rem; letter-spacing: 0; }
   #garden .tray { height: max(16rem, 92vh); }
   .notebook-page { height: max(16rem, 86vh); }
   @supports (height: 100dvh) {
@@ -154,11 +166,11 @@ body { display: flex; flex-direction: column; overflow: hidden; }
 }
 /* Carnet large : les cartes se rangent en colonnes au lieu de s'étirer. */
 @media (min-width: 901px) {
-  .section-body, .market-ups, .market-mastery, #blueprints, #options {
+  .section-body, #blueprints, #options {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 23rem), 1fr)); column-gap: .8rem;
   }
   #blueprints, #options { align-items: start; column-gap: 1.4rem; }
   .section-body .sell-row .label { flex-basis: 100%; } /* nom sur sa ligne ; curseur, gain et bouton dessous */
-  .section-body > *, .market-ups > *, .market-mastery > * { min-width: 0; }
-  .section-body > :not(.row), .market-ups > :not(.row), .market-mastery > :not(.row) { grid-column: 1 / -1; }
+  .section-body > * { min-width: 0; }
+  .section-body > :not(.row) { grid-column: 1 / -1; }
 }

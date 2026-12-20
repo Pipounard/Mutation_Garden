@@ -5,6 +5,7 @@ $src = __DIR__;
 require_once $src . '/Game/Locale.php';
 require_once $src . '/Game/Rules.php';
 require_once $src . '/Game/Market.php';
+require_once $src . '/Game/Stats.php';
 require_once $src . '/Game/GameState.php';
 require_once $src . '/Game/SaveCodec.php';
 require_once $src . '/Game/ActionResult.php';

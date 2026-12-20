@@ -71,6 +71,35 @@ final class Market
         return max((int)$m['delay_min'], intdiv((int)$m['delay_base'] * (100 - 10 * self::up($s, 'market_frequency')), 100));
     }
 
+    /** Effet d'une amélioration du marché à un niveau donné, pour l'affichage. @return array{0:string,1:int} unité, valeur */
+    public static function effectAt(array $cat, GameState $s, string $id, int $level): array
+    {
+        $m = $s->market;
+        $m['ups'][$id] = $level;
+        $hyp = $s->with(['market' => $m]);
+        if (isset($cat['market']['upgrades'][$id]['family'])) {
+            return ['levels', 2 * $level];
+        }
+        return match ($id) {
+            'market_frequency' => ['seconds', self::delay($cat, $hyp)],
+            'market_attraction' => ['bp', self::specialBp($cat, $hyp)],
+            'market_contracts' => ['contracts', $level],
+            default => ['bonus_pct', 10 * $level],
+        };
+    }
+
+    /** Chance (bp) qu'un client ne soit pas ordinaire, selon la réputation et les contrats actuels (même règle que le tirage). */
+    private static function specialBp(array $cat, GameState $s): int
+    {
+        $bp = 0;
+        foreach ($cat['market']['types'] as $tid => $t) {
+            if ($tid !== 'normal' && self::typeAllowed($t, self::level($cat, $s), self::up($s, 'market_contracts'))) {
+                $bp += $t['base'] + $t['per_attr'] * self::up($s, 'market_attraction');
+            }
+        }
+        return min(10000, $bp);
+    }
+
     private static function typeAllowed(array $t, int $replvl, int $contracts): bool
     {
         return $replvl >= $t['min_rep'] && $contracts >= $t['min_contracts'];

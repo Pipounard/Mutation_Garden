@@ -21,6 +21,7 @@ try {
   en = (await imp('public/js/i18n/en.js')).default; fr = (await imp('public/js/i18n/fr.js')).default;
 } catch (e) { fail++; console.log('FAIL import dictionnaires : ' + e.message); }
 if (en && fr) {
+  for (const l of ['en', 'fr']) { const ks = (fs.readFileSync(new URL(`../public/js/i18n/${l}.js`, import.meta.url), 'utf8').match(/^  [A-Za-z_]+:/gm) || []); eq(ks.length, new Set(ks).size, `${l} : aucune cle en double`); }
   ok(Object.isFrozen(en) && Object.isFrozen(fr), 'dictionnaires geles');
   const ke = Object.keys(en).sort(), kf = Object.keys(fr).sort();
   eq([], ke.filter((k) => !(k in fr)), 'cles EN absentes du FR');

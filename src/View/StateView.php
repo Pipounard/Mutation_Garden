@@ -7,6 +7,7 @@ use Game\GameState;
 use Game\Locale;
 use Game\Market;
 use Game\Rules;
+use Game\Stats;
 
 final class StateView
 {
@@ -206,7 +207,7 @@ final class StateView
         return [
             'level' => Rules::gardenerLevel($cat, $s),
             'garden' => $p['g'],
-            'cell' => $p['r'] * $s->gridSize + $p['c'],
+            'cell' => $p['r'] * $s->sizeOf($p['g']) + $p['c'],
             'zone' => Rules::gardenerZone($cat, $s),
         ];
     }
@@ -274,6 +275,11 @@ final class StateView
                 continue;
             }
             $cost = $level < $u['max_level'] ? (int)$u['costs'][$level] : null;
+            $levels = [];
+            foreach (range(0, (int)$u['max_level']) as $n) {
+                [$unit, $value] = Market::effectAt($cat, $s, $id, $n);
+                $levels[] = ['value' => $value, 'cost' => $n === 0 ? null : (int)$u['costs'][$n - 1]];
+            }
             $entry = [
                 'id' => $id,
                 'locked' => false,
@@ -281,6 +287,10 @@ final class StateView
                 'description' => Locale::text($u['description'], $lang),
                 'level' => $level,
                 'max_level' => $u['max_level'],
+                'unit' => $unit,
+                'current' => $levels[$level]['value'],
+                'next' => $levels[$level + 1]['value'] ?? null,
+                'levels' => $levels,
                 'next_cost' => $cost,
                 'can_buy' => $cost !== null && $s->tokens >= $cost,
             ];
@@ -324,7 +334,7 @@ final class StateView
                     'origin' => $c['origin'],
                 ];
             }
-            $entry = ['cells' => $cells];
+            $entry = ['size' => $s->sizeOf($gi), 'cells' => $cells];
             if ($glevel > 0) {
                 // configuration de chaque parcelle : 0..3 (bit 1 récolte auto, bit 2 replantation auto)
                 $entry['auto'] = array_map(static fn(int $i): int => Rules::cellCfg($s, $gi, $i), array_keys($garden));
@@ -409,7 +419,7 @@ final class StateView
                         'plant_id' => $plantId,
                         'plant_name' => isset($s->discovered[$plantId]) ? Locale::text($cat['plants'][$plantId]['name'], $lang) : '???',
                     ],
-                'unit' => ['grow_time_pct' => 'seconds', 'sell_price_pct' => 'bonus_pct', 'mutation_chance_bp' => 'bp', 'seed_chance_pct' => 'pct', 'grid_size' => 'size', 'extra_garden' => 'count', 'gardener' => 'gardener', 'wilt_time_pct' => 'bonus_pct', 'seed_shop' => 'lock'][$e['type']],
+                'unit' => ['grow_time_pct' => 'seconds', 'sell_price_pct' => 'bonus_pct', 'mutation_chance_bp' => 'bp', 'seed_chance_pct' => 'pct', 'grid_size' => 'size', 'second_grid_size' => 'size', 'extra_garden' => 'count', 'gardener' => 'gardener', 'wilt_time_pct' => 'bonus_pct', 'seed_shop' => 'lock'][$e['type']],
                 'current' => Rules::effectValue($cat, $s, $id),
                 'next' => $nextVal,
                 'next_cost' => $next,
@@ -433,6 +443,7 @@ final class StateView
             'plants_catalog' => (object)$pc,
             'upgrades' => (object)$ups,
             'market' => self::market($s, $cat, $now, $lang),
+            'stats' => Stats::view($s),
             'locked_upgrades' => count($cat['upgrades']) - count($ups),
         ];
     }
