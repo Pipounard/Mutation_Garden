@@ -3,10 +3,10 @@ declare(strict_types=1);
 
 // Catalogue du Golden Market (v11). Valeurs de départ, à valider par la simulation.
 return [
-    'open_cost' => ['golden_orchid' => 5],
+    'open_cost' => ['golden_orchid' => 2],
     'first_delay' => 60,
-    'delay_base' => 600,
-    'delay_min' => 300,
+    'delay_base' => 300,
+    'delay_min' => 180,
     'streak_window' => 1800,
     'perfect_bp' => 800,
     'rep_points' => [0, 5, 15, 35, 70, 120],
@@ -29,18 +29,18 @@ return [
     'upgrades' => [
         'market_frequency' => [
             'name' => ['en' => 'Steady Footfall', 'fr' => 'Affluence régulière'],
-            'description' => ['en' => 'Customers arrive 10% sooner per level (minimum 5 minutes).', 'fr' => 'Les clients arrivent 10 % plus vite par niveau (minimum 5 minutes).'],
-            'max_level' => 5, 'costs' => [40, 90, 160, 260, 400], 'min_rep' => 0,
+            'description' => ['en' => 'Customers arrive 10% sooner per level (minimum 3 minutes).', 'fr' => 'Les clients arrivent 10 % plus vite par niveau (minimum 5 minutes).'],
+            'max_level' => 5, 'costs' => [30, 70, 120, 200, 300], 'min_rep' => 0,
         ],
         'market_deals' => [
             'name' => ['en' => 'Good Deals', 'fr' => 'Bonnes affaires'],
             'description' => ['en' => '+10% Golden Tokens per level.', 'fr' => '+10 % de Golden Tokens par niveau.'],
-            'max_level' => 5, 'costs' => [60, 120, 200, 320, 500], 'min_rep' => 0,
+            'max_level' => 5, 'costs' => [45, 90, 150, 240, 380], 'min_rep' => 0,
         ],
         'market_attraction' => [
             'name' => ['en' => 'VIP Attraction', 'fr' => 'Attraction VIP'],
             'description' => ['en' => 'Wealthy, VIP and golden customers show up more often.', 'fr' => 'Les clients riches, VIP et dorés viennent plus souvent.'],
-            'max_level' => 5, 'costs' => [50, 100, 180, 300, 460], 'min_rep' => 1,
+            'max_level' => 5, 'costs' => [40, 80, 140, 230, 350], 'min_rep' => 1,
         ],
         'market_generous' => [
             'name' => ['en' => 'Generous Patrons', 'fr' => 'Clientèle généreuse'],

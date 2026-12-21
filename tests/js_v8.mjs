@@ -42,13 +42,14 @@ const sec = (el, id) => secs(el).find((d) => d.dataset.section === id);
 {
   const sh = await freshShop(); sh.render(EN.seeds);
   const cards = sh.el.querySelectorAll('.seed-card');
+  const lp = EN.seeds.plants_catalog.lucky_clover.sell_price_effective ?? EN.seeds.plants_catalog.lucky_clover.sell_price;
   const st = structuredClone(EN.seeds); st.plants.lucky_clover = 2500; st.plants.clover = 3; const sa = await freshShop(); sa.render(st);
   const alls = sa.el.querySelectorAll('.sell-all'); eq(2, alls.length, 'un bouton Sell all par plante en stock'); eq('Sell all', alls[1].textContent, 'libelle Sell all');
   const ro = sa.el.querySelectorAll('.sell-row')[1]; const q = ro.querySelector('.qty'); const sl = ro.querySelector('.slider');
-  q.value = '1500'; q.dispatch('input'); eq('1500', sl.value, 'saisie => curseur'); ok(/60000/.test(ro.querySelector('.gain').textContent), 'gain suit la saisie');
+  q.value = '1500'; q.dispatch('input'); eq('1500', sl.value, 'saisie => curseur'); ok(new RegExp(String(1500 * lp)).test(ro.querySelector('.gain').textContent), 'gain suit la saisie');
   q.value = '99999'; q.dispatch('input'); q.dispatch('change'); eq('2500', q.value, 'borne au stock'); q.value = ''; q.dispatch('input'); q.dispatch('change'); eq('2500', q.value, 'vide => derniere valeur');
   sl.value = '7'; sl.dispatch('input'); eq('7', q.value, 'curseur => saisie');
-  ok(/100000/.test(alls[1].getAttribute('title')), 'gain total annonce'); alls[1].dispatch('click'); eq(['all:lucky_clover'], sa.calls, 'clic => sellAll(lucky_clover)');
+  ok(new RegExp(String(2500 * lp)).test(alls[1].getAttribute('title')), 'gain total annonce'); alls[1].dispatch('click'); eq(['all:lucky_clover'], sa.calls, 'clic => sellAll(lucky_clover)');
   eq(1, cards.length, 'une seule carte : lucky_clover (decouverte, non gratuite)');
   ok(!/Sunflower|Moon Lily|Golden Orchid/.test(sh.el.textContent), 'aucune plante non decouverte dans le shop');
   const btn = cards[0].querySelector('button'); ok(btn.disabled === false, 'achat possible avec fonds');

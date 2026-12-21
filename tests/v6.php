@@ -132,9 +132,9 @@ test('v6 VRAI catalogue : table complete de deblocage (6 ameliorations x etats),
 test('v6 effets : achetees = effectives meme sans prerequis (jamais de lecture de requires)', function () use ($real6, $T6) {
     $s = st6(['upgrades' => ['lucky_price' => 3, 'lucky_speed' => 3, 'lucky_seed' => 2, 'lucky_mutation' => 2, 'clover_price' => 4]]);
     eq(30, Rules::sellBonusPct($real6, $s, 'lucky_clover'), 'lucky_price 3 => +30 %'); eq(40, Rules::sellBonusPct($real6, $s, 'clover'));
-    eq(126, Rules::growSeconds($real6, $s, 'lucky_clover'), '180 * 0.7');
-    eq(900, Rules::mutationChanceBp($real6, $s, 'clover_sandwich')); eq(70, Rules::seedChancePct($real6, $s, 'lucky_clover'), 'v8 : 50 + 2x10');
-    eq(52, Rules::sellValue($real6, $s, 'lucky_clover', 1), '40 * 1.3 = 52');
+    $lp = $real6['plants']['lucky_clover']; eq(max((int)$real6['upgrades']['lucky_speed']['min_grow_seconds'], (int)round($lp['grow_seconds'] * 0.7)), Rules::growSeconds($real6, $s, 'lucky_clover'), 'base * 0.7 (plancher min_grow_seconds)');
+    eq(900, Rules::mutationChanceBp($real6, $s, 'clover_sandwich')); eq(min(100, $lp['seed_chance'] + 2 * (int)$real6['upgrades']['lucky_seed']['effect']['per_level']), Rules::seedChancePct($real6, $s, 'lucky_clover'), 'v8 : base + 2x10');
+    eq((int)round($lp['sell_price'] * 1.3), Rules::sellValue($real6, $s, 'lucky_clover', 1), 'vente * 1.3');
 });
 
 // ---------- Engine : achat verrouille ----------
@@ -222,7 +222,7 @@ test('v6 StateView : etats intermediaires (frontieres) et ordre du catalogue', f
     eq(['clover_speed', 'lucky_speed', 'lucky_price', 'lucky_mutation', 'lucky_seed', 'seed_shop', 'wilt_time'], $keys(['discovered' => BOTH6, 'upgrades' => ['lucky_speed' => 2]]));
     eq([...array_slice(array_keys($real6["upgrades"]), 0, 6), 'seed_shop', 'wilt_time'], $keys(['discovered' => BOTH6, 'upgrades' => ['clover_speed' => 2, 'lucky_speed' => 2]])); eq(NEW6 - 1, $loc(['discovered' => BOTH6, 'upgrades' => ['clover_speed' => 2, 'lucky_speed' => 2]]));
     $e = (array)\View\StateView::build(st6(['discovered' => BOTH6, 'upgrades' => ['lucky_speed' => 2]]), $real6, $T6)['upgrades'];
-    eq('Four-Leaf Clover', $e['lucky_speed']['target']['plant_name']); eq(144, $e['lucky_speed']['current']); // 180 -> 144 au niveau 2
+    eq('Four-Leaf Clover', $e['lucky_speed']['target']['plant_name']); eq((int)round($real6['plants']['lucky_clover']['grow_seconds'] * 0.8), $e['lucky_speed']['current']); // base -> base*0.8 au niveau 2
     foreach (['name', 'description', 'level', 'max_level', 'effect_type', 'target', 'unit', 'current', 'next', 'next_cost'] as $k) { ok(array_key_exists($k, $e['lucky_price']), "format inchange : $k"); }
 });
 test('v6 StateView : aucune amelioration visible => objet JSON {} (jamais [])', function () use ($T6) {

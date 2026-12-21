@@ -284,10 +284,11 @@ test('HTTP v8 buy_seed : formes invalides => 400, etat inchange', function () us
 });
 test('HTTP v8 buy_seed : succes, 409 x5 dans l ordre, CSRF, GET sans effet, FR', function () use ($base) { $J7 = ['Content-Type: application/json'];
     [$jar, $tok] = freshSession($base);
+    $cat = \Http\Boot::catalog(); $P = \Game\Rules::seedPrice($cat, \Game\GameState::new($cat, 0.0), 'lucky_clover'); $M0 = 2 * $P + 28;   // prix derive du catalogue
     $by = fn(string $plant, ?string $t = null, array $h = null) => act($base, $t ?? $tok, ['action' => 'buy_seed', 'plant' => $plant], $h ?? $J7, $jar);
     // 1 inconnue, 2 non decouverte (sans fonds : jamais de prix), 3 gratuite
     $r = $by('zzz'); eq(409, $r['code']); eq('unknown_plant', $r['json']['error']); eq(false, $r['json']['ok']); ok(isset($r['json']['state']), 'state present sur 409 (regles)');
-    $r = $by('lucky_clover'); eq(409, $r['code']); eq('not_discovered', $r['json']['error']); ok(!str_contains($r['body'], '"seed_price":32') && !str_contains($r['body'], 'Four-Leaf'), 'aucune fuite du prix / du nom');
+    $r = $by('lucky_clover'); eq(409, $r['code']); eq('not_discovered', $r['json']['error']); ok(!str_contains($r['body'], '"seed_price":' . $P) && !str_contains($r['body'], 'Four-Leaf'), 'aucune fuite du prix / du nom');
     eq('Plant not discovered yet.', $r['json']['message']);
     $r = $by('clover'); eq(409, $r['code']); eq('not_for_sale', $r['json']['error']); eq('This seed is not for sale.', $r['json']['message']);
     // CSRF
@@ -296,13 +297,13 @@ test('HTTP v8 buy_seed : succes, 409 x5 dans l ordre, CSRF, GET sans effet, FR',
     eq(415, act($base, $tok, '{"action":"buy_seed","plant":"lucky_clover"}', ['Content-Type: text/plain'], $jar)['code'], 'content-type');
     $r = http('GET', "$base/api.php?action=buy_seed&plant=lucky_clover", null, [], $jar); eq(200, $r['code']); eq(0, $r['json']['state']['money'], 'GET sans effet');
     // etat riche : import (argent 120, stock 2, trefle decouvert)
-    $code = codeArr(base7(['money' => 92, 'discovered' => ['clover' => true, 'lucky_clover' => true], 'seeds' => ['lucky_clover' => 2]]));
+    $code = codeArr(base7(['money' => $M0, 'discovered' => ['clover' => true, 'lucky_clover' => true], 'seeds' => ['lucky_clover' => 2]]));
     eq(200, act($base, $tok, ['action' => 'import', 'data' => $code], $J7, $jar)['code']);
-    $r = $by('lucky_clover'); eq(409, $r['code']); eq('seed_shop_locked', $r['json']['error'], 'vente non debloquee'); eq(92, $r['json']['state']['money']);
-    $code = codeArr(base7(['money' => 92, 'discovered' => ['clover' => true, 'lucky_clover' => true], 'seeds' => ['lucky_clover' => 2], 'upgrades' => ['seed_shop' => 1]]));
+    $r = $by('lucky_clover'); eq(409, $r['code']); eq('seed_shop_locked', $r['json']['error'], 'vente non debloquee'); eq($M0, $r['json']['state']['money']);
+    $code = codeArr(base7(['money' => $M0, 'discovered' => ['clover' => true, 'lucky_clover' => true], 'seeds' => ['lucky_clover' => 2], 'upgrades' => ['seed_shop' => 1]]));
     eq(200, act($base, $tok, ['action' => 'import', 'data' => $code], $J7, $jar)['code'], 'import prepare');
-    $s = gstate($base, $jar)['json']['state']; eq(32, $s['plants_catalog']['lucky_clover']['seed_price']); eq(1000000, $s['max_count']);
-    $r = $by('lucky_clover'); eq(200, $r['code'], $r['body']); eq(true, $r['json']['ok']); eq(60, $r['json']['state']['money']); eq(3, $r['json']['state']['seeds']['lucky_clover']); ok(!array_key_exists('seed_gained', $r['json']), 'pas de seed_gained');
+    $s = gstate($base, $jar)['json']['state']; eq($P, $s['plants_catalog']['lucky_clover']['seed_price']); eq(1000000, $s['max_count']);
+    $r = $by('lucky_clover'); eq(200, $r['code'], $r['body']); eq(true, $r['json']['ok']); eq($P + 28, $r['json']['state']['money']); eq(3, $r['json']['state']['seeds']['lucky_clover']); ok(!array_key_exists('seed_gained', $r['json']), 'pas de seed_gained');
     $r = $by('lucky_clover'); eq(200, $r['code']); eq(28, $r['json']['state']['money']); eq(4, $r['json']['state']['seeds']['lucky_clover']);
     $r = $by('lucky_clover'); eq(409, $r['code']); eq('insufficient_funds', $r['json']['error']); eq(28, $r['json']['state']['money'], 'aucun debit'); eq(4, $r['json']['state']['seeds']['lucky_clover']);
     // localise
@@ -326,11 +327,11 @@ test('HTTP v8 state : graines achetables seulement pour plantes decouvertes (neu
         ok(!array_key_exists('seed_price', $pc['lucky_clover']), 'cachee : cle absente'); ok(!str_contains($g['body'], '"seed_price":32'), 'prix absent du corps');
     }
 });
-test('HTTP v8 import JDM7 avec lucky_seed 4 : partie conservee, chance 90', function () use ($base) { $J7 = ['Content-Type: application/json'];
+test('HTTP v8 import JDM7 avec lucky_seed 4 : partie conservee, chance derivee du catalogue', function () use ($base) { $J7 = ['Content-Type: application/json'];
     [$jar, $tok] = freshSession($base);
     $code = codeArr(base7(['v' => 5, 'money' => 321, 'plants' => ['lucky_clover' => 3], 'discovered' => ['clover' => true, 'lucky_clover' => true], 'upgrades' => ['lucky_seed' => 4, 'clover_speed' => 3]]));
     $r = act($base, $tok, ['action' => 'import', 'data' => $code], $J7, $jar); eq(200, $r['code']);
-    $s = $r['json']['state']; eq(321, $s['money']); eq(3, $s['plants']['lucky_clover']); eq(90, $s['plants_catalog']['lucky_clover']['seed_chance_effective']); eq(4, $s['upgrades']['lucky_seed']['level']); eq(5, $s['upgrades']['lucky_seed']['max_level']);
+    $s = $r['json']['state']; eq(321, $s['money']); eq(3, $s['plants']['lucky_clover']); eq(min(100, (int)\Http\Boot::catalog()['plants']['lucky_clover']['seed_chance'] + 4 * (int)\Http\Boot::catalog()['upgrades']['lucky_seed']['effect']['per_level']), $s['plants_catalog']['lucky_clover']['seed_chance_effective']); eq(4, $s['upgrades']['lucky_seed']['level']); eq(5, $s['upgrades']['lucky_seed']['max_level']);
     eq(100, $s['upgrades']['lucky_seed']['next']); eq(['money' => 740, 'plants' => ['lucky_clover' => 7]], json_decode(json_encode($s['upgrades']['lucky_seed']['next_cost']), true));
     $e = act($base, $tok, ['action' => 'export'], $J7, $jar); ok(str_starts_with($e['json']['save'], 'JDM7.'));
 });
@@ -632,9 +633,9 @@ test('HTTP v11 achat marche, jetons, aller-retour export/import du marche', func
     $J = ['Content-Type: application/json'];
     [$jar, $tok] = freshSession($base);
     act($base, $tok, ['action' => 'import', 'data' => market11Code(200)], $J, $jar);
-    $b = act($base, $tok, ['action' => 'buy_market_upgrade', 'upgrade' => 'market_deals'], $J, $jar); eq(200, $b['code'], $b['body']); eq(140, $b['json']['state']['market']['tokens']);
-    $e = act($base, $tok, ['action' => 'buy_market_upgrade', 'upgrade' => 'market_attraction'], $J, $jar); eq('locked', $e['json']['error']); eq(140, $e['json']['state']['market']['tokens']);
-    $e2 = act($base, $tok, ['action' => 'buy_market_upgrade', 'upgrade' => 'market_deals'], $J, $jar); eq(200, $e2['code']); eq(20, $e2['json']['state']['market']['tokens']);
+    $b = act($base, $tok, ['action' => 'buy_market_upgrade', 'upgrade' => 'market_deals'], $J, $jar); eq(200, $b['code'], $b['body']); eq(200 - uc11('market_deals', 0), $b['json']['state']['market']['tokens']);
+    $e = act($base, $tok, ['action' => 'buy_market_upgrade', 'upgrade' => 'market_attraction'], $J, $jar); eq('locked', $e['json']['error']); eq(200 - uc11('market_deals', 0), $e['json']['state']['market']['tokens']);
+    $e2 = act($base, $tok, ['action' => 'buy_market_upgrade', 'upgrade' => 'market_deals'], $J, $jar); eq(200, $e2['code']); eq(200 - uc11('market_deals', 0) - uc11('market_deals', 1), $e2['json']['state']['market']['tokens']);
     $e3 = act($base, $tok, ['action' => 'buy_market_upgrade', 'upgrade' => 'market_deals'], $J, $jar); eq('insufficient_tokens', $e3['json']['error']);
     $save = act($base, $tok, ['action' => 'export'], $J, $jar)['json']['save'];
     $m1 = gstate($base, $jar)['json']['state']['market'];

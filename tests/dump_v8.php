@@ -12,11 +12,12 @@ $mk = function (array $over) use ($cat, $T, $lang): array {
     return json_decode((string)json_encode(\View\StateView::build($s, $cat, $T, $lang)), true);
 };
 $both = ['clover' => true, 'lucky_clover' => true];
+$P = \Game\Rules::seedPrice($cat, GameState::new($cat, $T), 'lucky_clover');   // prix de graine derive du catalogue
 echo json_encode([
     'fresh' => $mk([]),
     'seeds' => $mk(['discovered' => $both, 'money' => 100, 'seeds' => ['lucky_clover' => 2]]),
-    'seeds_exact' => $mk(['discovered' => $both, 'money' => 32]),
-    'seeds_poor' => $mk(['discovered' => $both, 'money' => 31]),
+    'seeds_exact' => $mk(['discovered' => $both, 'money' => $P]),
+    'seeds_poor' => $mk(['discovered' => $both, 'money' => $P - 1]),
     'seeds_full' => $mk(['discovered' => $both, 'money' => 1000, 'seeds' => ['lucky_clover' => 1000000]]),
     // clover_speed max (5/5), reste non max ; lucky decouvert
     'partial' => $mk(['discovered' => $both, 'money' => 10, 'upgrades' => ['clover_speed' => 5, 'clover_price' => 2, 'lucky_speed' => 1]]),

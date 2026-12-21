@@ -8,6 +8,11 @@ use Game\{Rules, GameState, Engine, Market, SaveCodec};
 $c11 = \Http\Boot::catalog();
 $T11 = 1000000.0;
 const ALL11 = ['clover', 'lucky_clover', 'sunflower', 'moon_lily', 'golden_orchid'];
+// Valeurs derivees du catalogue reel (le rebalance ne doit pas casser ces tests) : delai du marche, cout d'ouverture, couts d'achat, jetons du plan lotus.
+function d11(int $lv = 0): float { global $c11; return (float)max((int)$c11['market']['delay_min'], intdiv((int)$c11['market']['delay_base'] * (100 - 10 * $lv), 100)); }
+function oc11(): int { global $c11; return (int)$c11['market']['open_cost']['golden_orchid']; }
+function uc11(string $id, int $lv = 0): int { global $c11; return (int)$c11['market']['upgrades'][$id]['costs'][$lv]; }
+function lt11(): int { global $c11; return (int)$c11['mutations']['celestial_alignment']['blueprint']['tokens']; }
 
 /** Marche ouvert (par defaut) : $mk remplace des cles de market, $ups ses niveaux, $disc les plantes decouvertes. */
 function mkt11(array $mk = [], array $ups = [], ?array $disc = null, array $plants = [], int $tokens = 0, array $over = []): GameState {
@@ -84,7 +89,7 @@ test('v11 generate : uniquement des plantes decouvertes, jamais d espece non dec
 test('v11 tick : aucune plante demandable => pas de client, next_at repousse, serial inchange', function () use ($c11, $T11) {
     $k = $c11; $k['market']['plants'] = ['golden_orchid' => $c11['market']['plants']['golden_orchid']]; $s = mkt11(['next_at' => $T11 - 5], [], ['golden_orchid']);
     $n = Engine::tick($s, $k, $T11, fn(int $a, int $b): int => $a);
-    eq(null, $n->market['customer']); eq($T11 + 600.0, $n->market['next_at']); eq(0, $n->market['serial']);
+    eq(null, $n->market['customer']); eq($T11 + d11(), $n->market['next_at']); eq(0, $n->market['serial']);
 });
 
 // ---------- Tick : absence, ordre, marche ferme ----------
@@ -115,13 +120,13 @@ test('v11 marche ferme : zero tirage RNG, etat marche inchange (orchid decouvert
 });
 
 // ---------- Ouverture ----------
-test('v11 open_market : succes (-5 orchids, next_at +60, tokens 0), erreurs dans l ordre, rien ne change hors tick', function () use ($c11, $T11) {
-    $s = mkt11(['open' => false, 'next_at' => 0.0], [], ALL11, ['golden_orchid' => 6]);
+test('v11 open_market : succes (-cout d ouverture en orchids, next_at +60, tokens 0), erreurs dans l ordre, rien ne change hors tick', function () use ($c11, $T11) {
+    $s = mkt11(['open' => false, 'next_at' => 0.0], [], ALL11, ['golden_orchid' => oc11() + 1]);
     $r = Engine::openMarket($s, $c11, $T11, boom());
     ok($r->ok, 'ouvre'); eq(1, $r->state->plants['golden_orchid']); eq(true, $r->state->market['open']); eq($T11 + 60.0, $r->state->market['next_at']); eq(0, $r->state->tokens);
     $r2 = Engine::openMarket($r->state, $c11, $T11, boom()); eq('market_open', $r2->error);
     $r3 = Engine::openMarket(mkt11(['open' => false], [], ['clover'], ['golden_orchid' => 9]), $c11, $T11, boom()); eq('market_locked', $r3->error);
-    $poor = mkt11(['open' => false], [], ALL11, ['golden_orchid' => 4]);
+    $poor = mkt11(['open' => false], [], ALL11, ['golden_orchid' => oc11() - 1]);
     $r4 = Engine::openMarket($poor, $c11, $T11, boom()); eq('insufficient_plants', $r4->error); eq($poor->toArray(), $r4->state->toArray(), 'echec : etat inchange');
 });
 
@@ -133,7 +138,7 @@ test('v11 deliver : succes atomique (stock, jetons, rep, stats, serie, next_at),
     ok($r->ok, 'succes'); eq(rw11(C40, 'normal', 0), $r->reward); eq(false, $r->perfect);
     $n = $r->state;
     eq(10, $n->plants['clover']); eq(3, $n->plants['sunflower'], 'autres stocks intacts'); eq(7 + $r->reward, $n->tokens); eq(123, $n->money);
-    eq(null, $n->market['customer']); eq($T11 + 600.0, $n->market['next_at']); eq(1, $n->market['rep']); eq(1, $n->market['streak']); eq(1, $n->market['stats']['delivered']); eq($r->reward, $n->market['stats']['earned']); eq($T11, $n->market['last_deliver_at']);
+    eq(null, $n->market['customer']); eq($T11 + d11(), $n->market['next_at']); eq(1, $n->market['rep']); eq(1, $n->market['streak']); eq(1, $n->market['stats']['delivered']); eq($r->reward, $n->market['stats']['earned']); eq($T11, $n->market['last_deliver_at']);
     eq($s->seeds, $n->seeds); eq($s->gardens, $n->gardens); eq($s->upgrades, $n->upgrades);
     // deux especes : tout ou rien
     $two = mkt11(['customer' => cust11('rich', $items)], ['market_contracts' => 1], null, ['clover' => 100, 'lucky_clover' => 4]);
@@ -178,11 +183,11 @@ test('v11 serie : paliers 3/5/10, remise a 1 hors fenetre (arrivee > 30 min, ou 
 test('v11 jetons : plafond MAX_TOKENS, jamais negatif, depense exacte', function () use ($c11, $T11) {
     $s = mkt11(['customer' => cust11()], [], null, ['clover' => 50], Rules::MAX_TOKENS - 3);
     eq(Rules::MAX_TOKENS, Engine::deliver($s, $c11, $T11, noPerfect11())->state->tokens, 'plafonne');
-    $p = mkt11(['rep' => 0], [], null, [], 59);
+    $p = mkt11(['rep' => 0], [], null, [], uc11('market_deals') - 1);
     $f = Engine::buyMarketUpgrade($p, $c11, $T11, 'market_deals', boom());
-    eq('insufficient_tokens', $f->error); eq(59, $f->state->tokens); eq($p->toArray(), $f->state->toArray());
-    $b = Engine::buyMarketUpgrade(mkt11([], [], null, [], 60), $c11, $T11, 'market_deals', boom());
-    eq(0, $b->state->tokens, 'exactement 60 : tokens 0, jamais < 0'); eq(1, $b->state->market['ups']['market_deals']);
+    eq('insufficient_tokens', $f->error); eq(uc11('market_deals') - 1, $f->state->tokens); eq($p->toArray(), $f->state->toArray());
+    $b = Engine::buyMarketUpgrade(mkt11([], [], null, [], uc11('market_deals')), $c11, $T11, 'market_deals', boom());
+    eq(0, $b->state->tokens, 'exactement le cout : tokens 0, jamais < 0'); eq(1, $b->state->market['ups']['market_deals']);
 });
 
 // ---------- Ameliorations ----------
@@ -204,16 +209,16 @@ test('v11 achats : niveaux, couts du catalogue, MAX, locked (rep), unknown_upgra
     foreach (['nope', '', 'mastery_speed', 'market_deals ', '__proto__'] as $id) { eq('unknown_upgrade', Engine::buyMarketUpgrade($g, $c11, $T11, $id, boom())->error, 'id ' . var_export($id, true)); }
     eq('market_locked', Engine::buyMarketUpgrade(mkt11(['open' => false], [], null, [], 999), $c11, $T11, 'market_deals', boom())->error);
 });
-test('v11 delai : 600/540/480/420/360/300, plancher delay_min, next_at = livraison + delai', function () use ($c11, $T11) {
-    foreach ([600, 540, 480, 420, 360, 300] as $l => $d) { eq($d, Market::delay($c11, mkt11([], ['market_frequency' => $l])), "niv $l"); }
-    $hi = $c11; $hi['market']['delay_min'] = 400;
-    eq(400, Market::delay($hi, mkt11([], ['market_frequency' => 5])), 'plancher');
-    eq(500, Market::delay($hi, mkt11([], ['market_frequency' => 1])) - 40, 'niv 1 = 540, au dessus du plancher');
+test('v11 delai : delay_base x (100-10 niv)/100, plancher delay_min, next_at = livraison + delai', function () use ($c11, $T11) {
+    foreach ([0, 1, 2, 3, 4, 5] as $l) { eq((int)d11($l), Market::delay($c11, mkt11([], ['market_frequency' => $l])), "niv $l"); }
+    $b = (int)$c11['market']['delay_base']; $hi = $c11; $hi['market']['delay_min'] = intdiv($b * 60, 100) + 40;
+    eq($hi['market']['delay_min'], Market::delay($hi, mkt11([], ['market_frequency' => 5])), 'plancher');
+    eq(intdiv($b * 90, 100), Market::delay($hi, mkt11([], ['market_frequency' => 1])), 'niv 1 au dessus du plancher');
     $s = mkt11(['customer' => cust11()], ['market_frequency' => 3], null, ['clover' => 50]);
-    eq($T11 + 420.0, Engine::deliver($s, $c11, $T11, noPerfect11())->state->market['next_at']);
+    eq($T11 + d11(3), Engine::deliver($s, $c11, $T11, noPerfect11())->state->market['next_at']);
 });
 test('v11 recompense recalculee : achat de deals avec client present change l apercu ET le gain', function () use ($c11, $T11) {
-    $s = mkt11(['customer' => cust11()], [], null, ['clover' => 50], 60);
+    $s = mkt11(['customer' => cust11()], [], null, ['clover' => 50], uc11('market_deals'));
     eq(rw11(C40, 'normal', 0), Market::previewReward($c11, $s, $s->market['customer'], $T11));
     $b = Engine::buyMarketUpgrade($s, $c11, $T11, 'market_deals', boom());
     eq(rw11(C40, 'normal', 1000), Market::previewReward($c11, $b->state, $b->state->market['customer'], $T11));
@@ -307,7 +312,7 @@ hostile11('client : ligne 3', function (&$a) { $a['market']['customer']['line'] 
 hostile11('client : id 0', function (&$a) { $a['market']['customer']['id'] = 0; }, fn($d) => eq(null, $d->market['customer']));
 hostile11('client : arrived_at chaine', function (&$a) { $a['market']['customer']['arrived_at'] = 'hier'; }, fn($d) => eq(null, $d->market['customer']));
 hostile11('client : arrived_at futur', function (&$a) { $a['market']['customer']['arrived_at'] = 9e15; }, fn($d, $T) => ok($d->market['customer'] !== null && $d->market['customer']['arrived_at'] <= $T, 'borne par now'));
-hostile11('client : invalide => prochain client dans now + delai', function (&$a) { $a['market']['customer']['type'] = 'god'; $a['market']['next_at'] = 0; }, fn($d, $T) => eq($T + 600.0, $d->market['next_at']));
+hostile11('client : invalide => prochain client dans now + delai', function (&$a) { $a['market']['customer']['type'] = 'god'; $a['market']['next_at'] = 0; }, fn($d, $T) => eq($T + d11(), $d->market['next_at']));
 
 // ---------- Non-fuite (StateView) ----------
 test('v11 non-fuite : partie neuve = market {status:locked}, aucun token ni client dans le JSON', function () use ($c11, $T11) {
@@ -318,11 +323,11 @@ test('v11 non-fuite : partie neuve = market {status:locked}, aucun token ni clie
     $f = json_encode(sv(GameState::new($c11, $T11), $c11, $T11, 'fr')); ok(!str_contains($f, 'Affluence') && !str_contains($f, 'Bonnes affaires'), 'FR aussi');
 });
 test('v11 non-fuite : orchid decouverte, marche ferme = closed + cout seulement', function () use ($c11, $T11) {
-    $s = mkt11(['open' => false], [], ALL11, ['golden_orchid' => 5], 0);
+    $s = mkt11(['open' => false], [], ALL11, ['golden_orchid' => oc11()], 0);
     $v = sv($s, $c11, $T11, 'en');
-    eq(['status' => 'closed', 'open_cost' => ['golden_orchid' => 5], 'can_open' => true], $v['market']);
+    eq(['status' => 'closed', 'open_cost' => ['golden_orchid' => oc11()], 'can_open' => true], $v['market']);
     $j = json_encode($v); foreach (['"tokens"', 'customer', 'Steady Footfall', 'Good Deals', 'next_in'] as $n) { ok(!str_contains($j, $n), "ferme : pas de $n"); }
-    eq(false, sv(mkt11(['open' => false], [], ALL11, ['golden_orchid' => 4]), $c11, $T11)['market']['can_open']);
+    eq(false, sv(mkt11(['open' => false], [], ALL11, ['golden_orchid' => oc11() - 1]), $c11, $T11)['market']['can_open']);
 });
 test('v11 vue ouverte : client avec plantes decouvertes, ameliorations verrouillees sans nom ni prix, rien d interne', function () use ($c11, $T11) {
     $s = mkt11(['customer' => cust11('normal', [['plant' => 'clover', 'qty' => 40]], ['arrived_at' => $T11 - 9.0]), 'serial' => 7], [], null, ['clover' => 12], 30);
@@ -382,7 +387,7 @@ test('v11 lotus : 3x3 et 4x4 jamais de candidat ni d erreur, 4 autres recettes i
     $ring = fn(int $n, int $c) => gridN($n, array_fill_keys([$c - $n - 1, $c - $n, $c - $n + 1, $c - 1, $c + 1, $c + $n - 1, $c + $n, $c + $n + 1], mat11('moon_lily')));
     eq([], lotusCand11($ring(3, 4), 3), '3x3'); eq([], lotusCand11($ring(4, 5), 4), '4x4');
     eq(['clover_sandwich', 'sunflower_cross', 'moon_lily_line', 'golden_orchid_corners', 'celestial_alignment'], array_keys($c11['mutations']), 'ordre des recettes');
-    eq([700, 1200], [$c11['mutations']['clover_sandwich']['chance_bp'], $c11['mutations']['sunflower_cross']['chance_bp']]);
+    eq([700, 2000], [$c11['mutations']['clover_sandwich']['chance_bp'], $c11['mutations']['sunflower_cross']['chance_bp']]);
     $C = mat11('clover'); $s = mkt11(['open' => false], [], ['clover', 'lucky_clover'], [], 0, ['gardens' => [gridN(3, [1 => $C, 7 => $C])], 'mut_last' => $T11]);
     $n = Engine::tick($s, $c11, $T11 + 60, seqRng([HIT], $log));
     eq(1, $log['n'], 'un seul tirage : le lotus ne s ajoute pas'); eq('lucky_clover', $n->gardens[0][4]['plant']);
@@ -402,9 +407,9 @@ test('v11 plan lotus : verrous (orchid, marche), jetons insuffisants, achat, dej
     $r = Engine::buyBlueprint($fresh, $c11, $T11, $bp, boom()); eq('blueprint_locked', $r->error); eq($fresh->toArray(), $r->state->toArray());
     $closed = mkt11(['open' => false], [], ALL11, [], 0);
     eq('blueprint_locked', Engine::buyBlueprint($closed, $c11, $T11, $bp, boom())->error, 'orchid decouverte mais marche ferme');
-    $poor = mkt11([], [], ALL11, ['golden_orchid' => 9], 499, ['money' => 999999]);
+    $poor = mkt11([], [], ALL11, ['golden_orchid' => 9], lt11() - 1, ['money' => 999999]);
     $f = Engine::buyBlueprint($poor, $c11, $T11, $bp, boom()); eq('insufficient_tokens', $f->error); eq($poor->toArray(), $f->state->toArray());
-    $ok = mkt11([], [], ALL11, ['golden_orchid' => 9], 500, ['money' => 777]);
+    $ok = mkt11([], [], ALL11, ['golden_orchid' => 9], lt11(), ['money' => 777]);
     $b = Engine::buyBlueprint($ok, $c11, $T11, $bp, boom());
     ok($b->ok, 'achat'); eq(0, $b->state->tokens); eq(777, $b->state->money, 'aucun $ debite'); eq(9, $b->state->plants['golden_orchid'], 'aucune plante debitee'); ok(in_array('celestial_alignment', $b->state->blueprints, true));
     eq('blueprint_owned', Engine::buyBlueprint($b->state, $c11, $T11, $bp, boom())->error);
@@ -421,9 +426,9 @@ test('v11 non-fuite lotus : partie neuve et orchid decouverte/marche ferme, JSON
         $ej = json_encode([$e->error, \View\StateView::message((string)$e->error), \View\StateView::message((string)$e->error, 'fr'), sv($e->state, $c11, $T11)], JSON_UNESCAPED_UNICODE);
         foreach ($needles as $n) { ok(!str_contains($ej, $n), "erreur $k : pas de $n"); }
     }
-    $open = sv(mkt11([], [], ALL11, [], 600), $c11, $T11);
+    $open = sv(mkt11([], [], ALL11, [], lt11() + 100), $c11, $T11);
     $card = array_values(array_filter($open['blueprints'], fn($b) => $b['recipe'] === 'bp5'));
-    eq(1, count($card), 'carte plan visible : orchid + marche ouvert'); eq(['tokens' => 500], $card[0]['cost']); ok(!isset($card[0]['result']) && !isset($card[0]['pattern']), 'nom du lotus et motif masques');
+    eq(1, count($card), 'carte plan visible : orchid + marche ouvert'); eq(['tokens' => lt11()], $card[0]['cost']); ok(!isset($card[0]['result']) && !isset($card[0]['pattern']), 'nom du lotus et motif masques');
     $oj = json_encode($open, JSON_UNESCAPED_UNICODE); foreach (['Celestial', 'lotus_speed', 'celestial_lotus'] as $n) { ok(!str_contains($oj, $n), "plan non possede : pas de $n"); }
 });
 test('v11 client : lotus demande seulement si decouvert ET rep 3 ; sinon jamais', function () use ($c11, $T11) {

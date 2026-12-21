@@ -226,7 +226,7 @@ test('v9 catalogue reel : invariants (prev, prix, graines, max_bp, min_grid, blu
         if ($mut) { eq($m['chance_bp'] + $mut['max_level'] * $mut['effect']['per_level'], $mut['max_bp'], "max_bp = chance_bp + max_level x per_level ($rid)"); }
     }
     // bases choisies par l'utilisateur : plus la plante est avancee, plus sa graine est rare
-    foreach (['lucky_clover' => 50, 'sunflower' => 60, 'moon_lily' => 40, 'golden_orchid' => 25, 'celestial_lotus' => 5] as $p => $pct) { eq($pct, $real9['plants'][$p]['seed_chance'], "$p : chance de graine de base"); }
+    foreach (['lucky_clover' => 70, 'sunflower' => 60, 'moon_lily' => 60, 'golden_orchid' => 50, 'celestial_lotus' => 5] as $p => $pct) { eq($pct, $real9['plants'][$p]['seed_chance'], "$p : chance de graine de base"); }
     // aucun niveau payant sans effet : 100 % n'est jamais atteint avant le dernier niveau
     foreach ($real9['upgrades'] as $uid => $u) {
         if ($u['effect']['type'] !== 'seed_chance_pct') { continue; }
@@ -507,10 +507,10 @@ test('v12 vente de graines plante par plante : verrou, prix masque, deblocage is
     foreach (array_keys($c['plants']) as $p) { $disc[$p] = true; }
     foreach ($shops as $p => $id) {
         $u = $c['upgrades'][$id]; $cost = $u['cost'];
-        eq([$p], array_keys($cost['plants']), "$id : se paie avec la plante elle-meme (jamais de blocage)"); ok($cost['plants'][$p] >= 2);
-        ok($cost['money'] >= 1000 && $cost['money'] > $prevMoney, "$id : cout eleve et croissant"); $prevMoney = $cost['money'];
+        eq([$p], array_keys($cost['plants']), "$id : se paie avec la plante elle-meme (jamais de blocage)"); ok($cost['plants'][$p] >= 1);
+        ok($cost['money'] >= 300 && $cost['money'] > $prevMoney, "$id : cout eleve et croissant"); $prevMoney = $cost['money'];
         eq([['type' => 'discovered', 'plant' => $p]], $u['requires']);
-        $price = ['lucky_clover' => 32, 'sunflower' => 225, 'moon_lily' => 2500, 'golden_orchid' => 9000, 'celestial_lotus' => 35000][$p];
+        $price = Rules::seedPrice($c, GameState::new($c, $T9), $p);
         $s = mk($c, $T9, ['discovered' => $disc, 'money' => $cost['money'] + $price, 'plants' => $cost['plants'], 'mut_last' => $T9]);
         $r = Engine::buySeed($s, $c, $T9, $p, boom()); eq('seed_shop_locked', $r->error, $p); eq($s->money, $r->state->money); eq(0, $r->state->seeds[$p]);
         $v = toA(\View\StateView::build($s, $c, $T9, 'en')); eq(null, $v['plants_catalog'][$p]['seed_price'], 'prix masque');
@@ -637,7 +637,7 @@ test('v20 statistiques : chaque action est comptee une fois, un echec ne compte 
     $do(fn($x) => Engine::harvest($x, $c, $T, 0, $one)); $do(fn($x) => Engine::remove($x, $c, $T, 1, $one));
     eq(['planted' => 1, 'harvested' => 1, 'lost' => 1, 'pulled' => 1, 'seeds_won' => 1], $p($s));
     $m = $s->money; $do(fn($x) => Engine::sell($x, $c, $T, 'lucky_clover', 3, $one)); $do(fn($x) => Engine::sellAll($x, $c, $T, 'clover', $one));
-    eq($s->money - $m, $s->stats['earned']); eq(2, $s->stats['sales']); eq(500, $s->stats['best_sale']); eq($s->money, $s->stats['max_money']); eq(['sold' => 100, 'income' => 500], $p($s, 'clover')); eq(120, $s->stats['plants']['lucky_clover']['income']);
+    eq($s->money - $m, $s->stats['earned']); eq(2, $s->stats['sales']); $ci = 100 * (int)$c['plants']['clover']['sell_price']; eq($ci, $s->stats['best_sale']); eq($s->money, $s->stats['max_money']); eq(['sold' => 100, 'income' => $ci], $p($s, 'clover')); eq(3 * (int)$c['plants']['lucky_clover']['sell_price'], $s->stats['plants']['lucky_clover']['income']);
     $m = $s->money; $do(fn($x) => Engine::buySeed($x, $c, $T, 'lucky_clover', $one)); eq($m - $s->money, $s->stats['spent_seeds']); eq(1, $s->stats['plants']['lucky_clover']['seeds_bought']);
     $m = $s->money; $do(fn($x) => Engine::buyUpgrade($x, $c, $T, 'sunflower_speed', $one)); eq($m - $s->money, $s->stats['spent_upgrades']); eq(1, $s->stats['upgrades_bought']); eq(['used' => 2], $p($s, 'sunflower'));
     $m = $s->money; $do(fn($x) => Engine::buyBlueprint($x, $c, $T, 'bp2', $one)); eq($m - $s->money, $s->stats['spent_blueprints']);

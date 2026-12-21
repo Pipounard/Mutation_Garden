@@ -52,15 +52,15 @@ test('v5/v8 VRAI catalogue : valide, seed_price, 6 ameliorations, valeurs fixees
     $r = \Http\Boot::catalog(); Rules::validateCatalog($r);
     foreach ($r['plants'] as $id => $p) { eq($p['seed_free'] ? null : 50, $p['seed_price_pct'] ?? null, "seed_price_pct $id"); }
     eq(null, $r['plants']['clover']['seed_chance']); ok($r['plants']['clover']['seed_free'] === true); eq(null, $r['plants']['clover']['seed_price']);
-    eq(50, $r['plants']['lucky_clover']['seed_chance'], 'v8 : chance de base 50'); ok($r['plants']['lucky_clover']['seed_free'] === false);
-    eq(40, $r['plants']['lucky_clover']['sell_price']);
+    ok(($r['plants']['lucky_clover']['seed_chance'] ?? 0) >= 1 && $r['plants']['lucky_clover']['seed_chance'] <= 100, 'v8 : chance de base valide'); ok($r['plants']['lucky_clover']['seed_free'] === false);
+    eq(55, $r['plants']['lucky_clover']['sell_price']);
     $ls = $r['upgrades']['lucky_seed'];
-    eq(10, $ls['effect']['per_level']); eq(5, $ls['max_level']); eq(100, $ls['max_pct']); eq(['lucky_clover' => 2], $ls['cost']['plants']); eq(80, $ls['cost']['money']);
+    eq(6, $ls['effect']['per_level']); eq(5, $ls['max_level']); eq(100, $ls['max_pct']); eq(['lucky_clover' => 2], $ls['cost']['plants']); eq(80, $ls['cost']['money']);
     ok($r['plants']['lucky_clover']['seed_chance'] + $ls['max_level'] * $ls['effect']['per_level'] >= 100, 'invariant : atteint 100 %');
     foreach (['clover_speed', 'clover_price', 'lucky_price', 'lucky_speed', 'lucky_mutation', 'lucky_seed'] as $id) { ok(isset($r['upgrades'][$id]), "amelioration $id"); }
     ok(count($r['upgrades']) >= 22);
     eq(['grow_time_pct', 'sell_price_pct', 'grow_time_pct', 'sell_price_pct', 'mutation_chance_bp', 'seed_chance_pct'], array_slice(array_values(array_map(fn($u) => $u['effect']['type'], $r["upgrades"])), 0, 6), "ordre des types");
-    eq(90, $r['upgrades']['lucky_speed']['min_grow_seconds']); eq(1200, $r["upgrades"]["lucky_mutation"]["max_bp"]);
+    eq(60, $r['upgrades']['lucky_speed']['min_grow_seconds']); eq(1200, $r["upgrades"]["lucky_mutation"]["max_bp"]);
     eq('clover_sandwich', $r['upgrades']['lucky_mutation']['effect']['recipe']);
 });
 
@@ -369,8 +369,9 @@ test('v5 migration : VRAI catalogue, etat v4 complet', function () {
     eq(777, $s->money); eq(9, $s->plants['clover']); eq(4, $s->seeds['lucky_clover']); eq(2, $s->upgrades['clover_speed']);
     foreach (['clover_price', 'lucky_price', 'lucky_speed', 'lucky_mutation', 'lucky_seed'] as $u) { eq(0, $s->upgrades[$u] ?? 0, $u); }
     ok($s->discovered['lucky_clover'] === true); eq('seed', $s->gardens[0][4]['origin']);
-    $h = Engine::harvest($s, $real, $T, 4, seqRng([51], $log)); ok($h->ok); ok($h->seedGained === false, 'v8 plante migree : tirage a 50 % (51 echoue)'); eq([[1, 100]], $log['ranges']);
-    $h2 = Engine::harvest($s, $real, $T, 4, seqRng([50], $log)); ok($h2->seedGained === true, 'v8 : 50 reussit');
+    $b = (int)$real['plants']['lucky_clover']['seed_chance'];
+    $h = Engine::harvest($s, $real, $T, 4, seqRng([$b + 1], $log)); ok($h->ok); ok($h->seedGained === false, 'v8 plante migree : tirage a la chance de base (base+1 echoue)'); eq([[1, 100]], $log['ranges']);
+    $h2 = Engine::harvest($s, $real, $T, 4, seqRng([$b], $log)); ok($h2->seedGained === true, 'v8 : la chance de base reussit');
     eq(4, $h->state->seeds['lucky_clover'], 'graines v4 conservees');
     $p = Engine::plant($s, $real, $T, 'lucky_clover', 1, boom()); ok($p->ok, 'graine v4 plantable'); eq(3, $p->state->seeds['lucky_clover']);
 });
@@ -388,18 +389,20 @@ test('v5 StateView : champs plants_catalog, cellules (origin), ameliorations cur
     foreach ($pc as $id => $p) { if (empty($s->discovered[$id])) { continue; } ok(array_key_exists('seed_price', $p), "v8 seed_price present (decouvert $id)"); ok(array_key_exists('seed_chance', $p) && array_key_exists('seed_chance_effective', $p) && array_key_exists('sell_bonus_pct', $p) && array_key_exists('sell_price_effective', $p), "champs v5 ($id)"); }
     eq(null, $pc['clover']['seed_price']); eq(null, $pc['lucky_clover']['seed_price'], 'vente de graines non debloquee : prix masque');
     eq(null, $pc['clover']['seed_chance']); eq(null, $pc['clover']['seed_chance_effective']);
-    eq(50, $pc['lucky_clover']['seed_chance']); eq(90, $pc['lucky_clover']['seed_chance_effective'], 'v8 : effective apres 4 niveaux = 90');
-    eq(10, $pc['clover']['sell_bonus_pct']); near(5.5, (float)$pc['clover']['sell_price_effective']);
+    $b = (int)$real['plants']['lucky_clover']['seed_chance'];
+    eq($b, $pc['lucky_clover']['seed_chance']); eq(min(100, $b + 4 * (int)$real['upgrades']['lucky_seed']['effect']['per_level']), $pc['lucky_clover']['seed_chance_effective'], 'v8 : effective apres 4 niveaux');
+    eq(10, $pc['clover']['sell_bonus_pct']); near($real['plants']['clover']['sell_price'] * 1.1, (float)$pc['clover']['sell_price_effective']);
     $u = $v['upgrades'];
     foreach (['name', 'description', 'level', 'max_level', 'effect_type', 'target', 'unit', 'current', 'next', 'next_cost'] as $k) { ok(array_key_exists($k, $u['clover_speed']), "cle $k"); }
     ok(!array_key_exists('grow_seconds_after', $u['clover_speed']), 'grow_seconds_after supprime');
     eq('seconds', $u['clover_speed']['unit']); eq(42, $u['clover_speed']['current'], 'niveau max (3) : 42 s'); eq(null, $u['clover_speed']['next'], 'next null au max'); eq(null, $u['clover_speed']['next_cost']);
     eq('plant', $u['clover_speed']['target']['kind']); eq('clover', $u['clover_speed']['target']['id']); eq('clover', $u['clover_speed']['target']['plant_id']);
     eq('bonus_pct', $u['clover_price']['unit']); eq(10, $u['clover_price']['current']); eq(20, $u['clover_price']['next']);
-    eq('pct', $u['lucky_seed']['unit']); eq(90, $u['lucky_seed']['current']); eq(100, $u['lucky_seed']['next'], 'v8 : lucky_seed niveau 4 => 90, prochain 100'); eq(5, $u['lucky_seed']['max_level']);
+    eq('pct', $u['lucky_seed']['unit']); eq(min(100, $b + 4 * (int)$real['upgrades']['lucky_seed']['effect']['per_level']), $u['lucky_seed']['current']); eq(100, $u['lucky_seed']['next'], 'v8 : lucky_seed niveau 4, prochain 100'); eq(5, $u['lucky_seed']['max_level']);
     eq('bp', $u['lucky_mutation']['unit']); eq(700, $u['lucky_mutation']['current']); eq(800, $u['lucky_mutation']['next']);
     eq('recipe', $u['lucky_mutation']['target']['kind']); eq('bp1', $u['lucky_mutation']['target']['id'], 'id opaque v9'); eq('lucky_clover', $u['lucky_mutation']['target']['plant_id']);
-    eq(180, $u['lucky_speed']['current']); eq(162, $u['lucky_speed']['next']); eq('Four-Leaf Clover', $u['lucky_speed']['target']['plant_name']);
+    $g = (int)$real['plants']['lucky_clover']['grow_seconds'];
+    eq($g, $u['lucky_speed']['current']); eq((int)round($g * 0.9), $u['lucky_speed']['next']); eq('Four-Leaf Clover', $u['lucky_speed']['target']['plant_name']);
     // non decouverte : nom masque, chances masquees
     $v0 = toA(\View\StateView::build(GameState::new($real, $T5), $real, $T5));
     ok(!isset($v0['upgrades']['lucky_seed']), 'lucky_seed masquee tant que non decouvert'); eq(null, $v0['plants_catalog']['lucky_clover']['seed_chance_effective']); eq(null, $v0['plants_catalog']['lucky_clover']['seed_chance']);

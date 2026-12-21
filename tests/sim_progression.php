@@ -20,8 +20,12 @@ $N = (int)($argv[1] ?? 11);
 $SIMLOTUS = (bool)getenv('SIMLOTUS');   // etend le sim : marche, livraisons, plan lotus (jetons), motif 5x5 jusqu'au lotus
 $HORIZON = (float)($argv[2] ?? ($SIMLOTUS ? 10 : 6)) * 3600;
 const STEP = 30;
-$TARGET_MIN = ['lucky_clover' => 12, 'sunflower' => 40, 'moon_lily' => 90, 'golden_orchid' => 150];
-if ($SIMLOTUS) { $TARGET_MIN['celestial_lotus'] = 270; }   // garde-fou [210, 330] (XII.9), tolerance +-20 % = [216, 324]
+// Profil de joueur (SIMPROFILE) : frequence a laquelle il revient agir sur son jardin (le temps de jeu, lui, avance toujours par 30 s).
+// opti = toutes les 30 s ; normal = toutes les 90 s ; novice = toutes les 3 min et n'achete pas les ameliorations de mutation.
+$PROFILE = (string)(getenv('SIMPROFILE') ?: 'opti');
+$ACT_EVERY = ['opti' => 1, 'normal' => 3, 'novice' => 6][$PROFILE] ?? 1;
+$TARGET_MIN = ['lucky_clover' => 13, 'sunflower' => 58, 'moon_lily' => 110, 'golden_orchid' => 150];   // equilibrage 5 h (profil opti)
+if ($SIMLOTUS) { $TARGET_MIN['celestial_lotus'] = 290; }   // profil opti ; normal ~340 min, novice ~410 min
 
 function lcg(int $seed): callable {
     $x = $seed;
@@ -54,6 +58,8 @@ function layout(array $cells, int $size): ?array {
 
 function runSim(array $cat, int $seed, float $horizon): array {
     $SIMLOTUS_ON = (bool)getenv('SIMLOTUS');
+    global $ACT_EVERY, $PROFILE;
+    $stepNo = 0;
     $rng = lcg($seed);
     $t0 = 1000000.0;
     $now = $t0;
@@ -67,14 +73,15 @@ function runSim(array $cat, int $seed, float $horizon): array {
     $poor = false;
     $shops = [];   // plante => amelioration de vente de graines
     foreach ($cat['upgrades'] as $uid => $u) { if ($u['effect']['type'] === 'seed_shop') { $shops[$u['effect']['plant']] = (string)$uid; } }
-    $shopMust = match ((string)getenv('SIMSHOP')) { '' => ['lucky_clover', 'sunflower'], 'all' => array_keys($shops), 'none' => [], default => explode(',', (string)getenv('SIMSHOP')) };
+    $shopMust = match ((string)getenv('SIMSHOP')) { '' => $PROFILE === 'novice' ? ['lucky_clover', 'sunflower'] : ['lucky_clover', 'sunflower', 'moon_lily'], 'all' => array_keys($shops), 'none' => [], default => explode(',', (string)getenv('SIMSHOP')) };
     $act = function (callable $f) use (&$s) { $r = $f($s); $s = $r->state; return $r->ok; };
 
     while ($now - $t0 < $horizon) {
         $now += STEP;
-        if (getenv("SIMTL") && (int)(($now - $t0) / STEP) % 40 === 0) { fwrite(STDERR, sprintf("t=%.0f money=%d plants=%s seeds=%s cells=%s\n", ($now-$t0)/60, $s->money, json_encode($s->plants), json_encode($s->seeds), json_encode(array_map(fn($c) => $c === null ? "_" : substr($c["plant"],0,3), $s->gardens[0])))); }
+        if (getenv("SIMTL") && (int)(($now - $t0) / STEP) % max(2, (int)getenv("SIMTL")) === 0) { fwrite(STDERR, sprintf("t=%.0f money=%d plants=%s seeds=%s cells=%s\n", ($now-$t0)/60, $s->money, json_encode($s->plants), json_encode($s->seeds), json_encode(array_map(fn($c) => $c === null ? "_" : substr($c["plant"],0,3), $s->gardens[0])))); }
         if (getenv('SIMGARDENER')) { $off = []; for ($dr = -1; $dr <= 1; $dr++) { for ($dc = -1; $dc <= 1; $dc++) { $off[$dr . ':' . $dc] = 0; } } $s = $s->with(['cellCfg' => $off]); }
         $s = Engine::tick($s, $cat, $now, $rng);
+        if (++$stepNo % $ACT_EVERY !== 0) { continue; }
         $size = $s->gridSize;
         // cible = prochaine plante non decouverte
         $next = null;
@@ -98,7 +105,7 @@ function runSim(array $cat, int $seed, float $horizon): array {
         // 4x4 : des que l'argent est la, le joueur cultive expres la vieille plante demandee
         $g1 = isset($cat['upgrades']['grid_size']) && ($s->upgrades['grid_size'] ?? 0) === 0 && Rules::isUnlocked($cat, $s, 'grid_size') ? Rules::upgradeCost($cat, 'grid_size', 1) : null;
         if ($forced === null && $g1 !== null && $s->money >= $g1['money']) { foreach ($g1['plants'] as $p => $q) { if (($s->plants[$p] ?? 0) < $q) { $forced = (string)$p; } } }
-        if ($forced === null && $SIMLOTUS_ON && isset($s->discovered['golden_orchid']) && !$s->market['open'] && ($s->plants['golden_orchid'] ?? 0) < 5) { $forced = 'golden_orchid'; }
+        if ($forced === null && $SIMLOTUS_ON && isset($s->discovered['golden_orchid']) && !$s->market['open'] && ($s->plants['golden_orchid'] ?? 0) < ($cat['market']['open_cost']['golden_orchid'] ?? 5)) { $forced = 'golden_orchid'; }
         if ($forced === null && $SIMLOTUS_ON && ($s->market['customer'] ?? null) !== null) { foreach ($s->market['customer']['items'] as $it) { if (($s->plants[$it['plant']] ?? 0) < $it['qty']) { $forced = $it['plant']; break; } } }
         // Graines vendues plante par plante (seed_shop). SIMSHOP = plantes dont le bot vise la vente en priorite
         // (defaut : lucky_clover,sunflower ; "all" ou "none" ; les autres sont achetees des que le cout est reuni).
@@ -158,6 +165,14 @@ function runSim(array $cat, int $seed, float $horizon): array {
                 if ($breed !== [] && $c !== null && $c['plant'] !== 'clover' && Rules::status($c, $now) === 'growing') { continue; }
                 $isTarget = $lay !== null && $i === $lay[0];
                 $planned = $lay !== null ? ($lay[1][$i] ?? null) : null;
+                // Graines du motif hors de portee pour l'instant : la case produit de l'argent en attendant (comme un vrai joueur).
+                if ($planned !== null) {
+                    $reach = false;
+                    foreach ($planned as $pid) {
+                        if (isset($s->discovered[$pid]) && ($cat['plants'][$pid]['seed_free'] || ($s->seeds[$pid] ?? 0) > 0 || ($open($pid) && $s->money >= (int)Rules::seedPrice($cat, $s, $pid)))) { $reach = true; }
+                    }
+                    if (!$reach && ($c === null || !in_array($c['plant'], $planned, true))) { $planned = null; }
+                }
                 if ($c !== null) {
                     $st = Rules::status($c, $now);
                     $wrong = $isTarget || ($planned !== null && !in_array($c['plant'], $planned, true));
@@ -169,7 +184,7 @@ function runSim(array $cat, int $seed, float $horizon): array {
                     }
                     if ($planned !== null) {
                         // support : on le garde jusqu'au bord de la fanaison puis on replante
-                        if ($st === 'mature' && $now >= $c['wilt_at'] - STEP) { $act(fn($x) => Engine::harvest($x, $cat, $now, $ci, $rng, $g)); }
+                        if ($st === 'mature' && $now >= $c['wilt_at'] - STEP * $ACT_EVERY) { $act(fn($x) => Engine::harvest($x, $cat, $now, $ci, $rng, $g)); }
                         else { continue; }
                     } elseif ($st === 'mature') {
                         $act(fn($x) => Engine::harvest($x, $cat, $now, $ci, $rng, $g));
@@ -234,9 +249,9 @@ function runSim(array $cat, int $seed, float $horizon): array {
         $byPlant = [];
         foreach ($cat['upgrades'] as $uid => $u) {
             $e = $u['effect'];
-            $pl = $e['plant'] ?? null;
+            $pl = $e['plant'] ?? (isset($e['recipe']) && $PROFILE !== 'novice' ? $cat['mutations'][$e['recipe']]['result'] : null);
             if ($pl === null) { continue; }
-            $rank = ['grow_time_pct' => 0, 'seed_chance_pct' => 1, 'sell_price_pct' => 2][$e['type']] ?? null;
+            $rank = ['grow_time_pct' => 0, 'seed_chance_pct' => 1, 'mutation_chance_bp' => 2, 'sell_price_pct' => 3][$e['type']] ?? null;
             if ($rank === null) { continue; }
             $byPlant[$pl][$rank][] = $uid;
         }
@@ -246,8 +261,19 @@ function runSim(array $cat, int $seed, float $horizon): array {
             foreach ($byPlant[$pid] as $ids) { foreach ($ids as $uid) { $items[] = ['up', $uid, null, false]; } }
         }
         if (isset($cat['upgrades']['grid_size'])) { $items[] = ['up', 'grid_size', null, false]; }
+        if (isset($cat['upgrades']['wilt_time']) && $PROFILE !== 'novice') { $items[] = ['up', 'wilt_time', null, false]; }
         if (isset($cat['upgrades']['second_garden'])) { $items[] = ['up', 'second_garden', null, false]; }
         if (isset($cat['upgrades']['second_garden_size'])) { $items[] = ['up', 'second_garden_size', null, false]; }
+        // Argent mis de cote pour les graines du motif vise encore manquantes (le joueur n'achete pas d'amelioration avec).
+        $seedBudget = 0;
+        if ($lay !== null) {
+            $short = [];
+            foreach ($lay[1] as $pl) { $short[$pl[0]] = ($short[$pl[0]] ?? 0) + 1; }
+            foreach ($short as $p => $q) {
+                if ($cat['plants'][$p]['seed_free'] || !isset($s->discovered[$p]) || !$open((string)$p)) { continue; }
+                $seedBudget += max(0, $q - $stock((string)$p)) * (int)Rules::seedPrice($cat, $s, (string)$p);
+            }
+        }
         $bought = 0;
         foreach ($items as [$kind, $id, $cost, $must]) {
             if ($kind === 'up') {
@@ -259,6 +285,7 @@ function runSim(array $cat, int $seed, float $horizon): array {
             $need($cost['plants']);
             $ok = $s->money >= $cost['money'];
             foreach ($cost['plants'] as $p => $q) { if (($s->plants[$p] ?? 0) < $q) { $ok = false; } }
+            if ($ok && !$must && $s->money - $cost['money'] < $seedBudget) { $ok = false; }
             if ($ok && $bought < 6) {
                 $before = $s->money;
                 $r = $kind === 'bp' ? Engine::buyBlueprint($s, $cat, $now, $id, $rng) : Engine::buyUpgrade($s, $cat, $now, $id, $rng);
@@ -272,8 +299,8 @@ function runSim(array $cat, int $seed, float $horizon): array {
         // -- marche (SIMLOTUS) : ouverture, livraisons, achats (frequence 2, deals 3, attraction 1), puis plan lotus des 500 jetons
         if ($SIMLOTUS_ON && isset($s->discovered['golden_orchid']) && isset($cat['market'])) {
             if (!$s->market['open']) {
-                $need(['golden_orchid' => 5]);
-                if (($s->plants['golden_orchid'] ?? 0) >= 5 && $act(fn($x) => Engine::openMarket($x, $cat, $now, $rng))) { $events['market_open'] ??= ($now - $t0) / 60; }
+                $need($cat['market']['open_cost']);
+                if ($act(fn($x) => Engine::openMarket($x, $cat, $now, $rng))) { $events['market_open'] ??= ($now - $t0) / 60; }
             } else {
                 $cu = $s->market['customer'];
                 if ($cu !== null) {

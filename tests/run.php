@@ -806,7 +806,7 @@ test('VRAI catalogue, integration : 2 trefles murs + case vide => mutation apres
     eq(4, count($rngLog), '4 cases testees (1,3,5,7), pas le centre');
     foreach ([1, 3, 5, 7] as $i) { eq('lucky_clover', $s->gardens[0][$i]['plant'] ?? null, "case $i mutee"); }
     eq(null, $s->gardens[0][4]); ok(($s->discovered['lucky_clover'] ?? false) === true);
-    near($T + 60, $s->gardens[0][1]['planted_at']); near($T + 60 + 180, $s->gardens[0][1]['ready_at']); near($T + 60 + 180 + 600, $s->gardens[0][1]['wilt_at']);
+    near($T + 60, $s->gardens[0][1]['planted_at']); $lg = (int)$real['plants']['lucky_clover']['grow_seconds']; near($T + 60 + $lg, $s->gardens[0][1]['ready_at']); near($T + 60 + $lg + 600, $s->gardens[0][1]['wilt_at']);
     $v = \View\StateView::build($s, $real, $T + 61);
     eq('Four-Leaf Clover', $v['plants_catalog']->lucky_clover['name']);
     eq('growing', $v['grid']['cells'][1]['status']);
