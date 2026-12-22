@@ -193,8 +193,8 @@ test('HTTP api : parcours complet plant / erreurs de regles / remove', function 
     }
     $r = act($base, $tok, ['action' => 'plant', 'seed' => 'inconnue', 'cell' => 0], ['Content-Type: application/json'], $jar);
     eq(409, $r['code']); eq('unknown_plant', $r['json']['error']);
-    $r = act($base, $tok, ['action' => 'buy_seed', 'plant' => 'clover', 'qty' => 1], ['Content-Type: application/json'], $jar);
-    eq(400, $r['code'], 'v8 buy_seed avec qty (cle en trop) => 400'); eq('bad_request', $r['json']['error'] ?? null); ok(!isset($r['json']['state']), 'pas de state sur 400');
+    $r = act($base, $tok, ['action' => 'buy_seed', 'plant' => 'clover', 'qty' => 0], ['Content-Type: application/json'], $jar);
+    eq(400, $r['code'], 'buy_seed qty 0 => 400'); eq('bad_request', $r['json']['error'] ?? null); ok(!isset($r['json']['state']), 'pas de state sur 400');
     $r = act($base, $tok, ['action' => 'sell', 'plant' => 'clover', 'qty' => 1], ['Content-Type: application/json'], $jar);
     eq(409, $r['code']); eq('insufficient_plants', $r['json']['error']);
     foreach ([0, -5, 1000001, PHP_INT_MAX] as $q) {
@@ -274,7 +274,7 @@ test('HTTP v4 : shell contient les modules et les sections repliables ne depende
 // ---------- v5 ----------
 test('HTTP v8 buy_seed : formes invalides => 400, etat inchange', function () use ($base) {
     [$jar, $tok] = freshSession($base);
-    foreach ([['action' => 'buy_seed', 'plant' => 'lucky_clover', 'qty' => 1], ['action' => 'buy_seed', 'plant' => 'clover', 'qty' => 10], ['action' => 'buy_seed'], ['action' => 'buy_seed', 'plant' => 5], ['action' => 'buy_seed', 'plant' => null],
+    foreach ([['action' => 'buy_seed', 'plant' => 'lucky_clover', 'qty' => 0], ['action' => 'buy_seed', 'plant' => 'clover', 'qty' => -10], ['action' => 'buy_seed', 'plant' => 'clover', 'qty' => 'all'], ['action' => 'buy_seed', 'plant' => 'clover', 'qty' => 'MAX'], ['action' => 'buy_seed', 'plant' => 'clover', 'qty' => 2.5], ['action' => 'buy_seed', 'plant' => 'clover', 'qty' => null], ['action' => 'buy_seed', 'plant' => 'clover', 'qty' => \Game\Rules::MAX_COUNT + 1], ['action' => 'buy_seed', 'plant' => 'clover', 'qty' => '10'], ['action' => 'buy_seed'], ['action' => 'buy_seed', 'plant' => 5], ['action' => 'buy_seed', 'plant' => null],
         ['action' => 'buy_seed', 'plant' => '../x'], ['action' => 'buy_seed', 'plant' => 'Lucky'], ['action' => 'buy_seed', 'plant' => ['lucky_clover']], ['action' => 'buy_seed', 'plant' => 'lucky_clover', 'x' => 1], ['action' => 'buy_seed', 'seed' => 'lucky_clover']] as $i => $p) {
         $r = act($base, $tok, $p, ['Content-Type: application/json'], $jar);
         eq(400, $r['code'], "buy_seed#$i " . json_encode($p)); eq('bad_request', $r['json']['error'] ?? null); ok(!isset($r['json']['state']), "pas de state #$i");
@@ -302,7 +302,7 @@ test('HTTP v8 buy_seed : succes, 409 x5 dans l ordre, CSRF, GET sans effet, FR',
     $r = $by('lucky_clover'); eq(409, $r['code']); eq('seed_shop_locked', $r['json']['error'], 'vente non debloquee'); eq($M0, $r['json']['state']['money']);
     $code = codeArr(base7(['money' => $M0, 'discovered' => ['clover' => true, 'lucky_clover' => true], 'seeds' => ['lucky_clover' => 2], 'upgrades' => ['seed_shop' => 1]]));
     eq(200, act($base, $tok, ['action' => 'import', 'data' => $code], $J7, $jar)['code'], 'import prepare');
-    $s = gstate($base, $jar)['json']['state']; eq($P, $s['plants_catalog']['lucky_clover']['seed_price']); eq(1000000, $s['max_count']);
+    $s = gstate($base, $jar)['json']['state']; eq($P, $s['plants_catalog']['lucky_clover']['seed_price']); eq(\Game\Rules::MAX_COUNT, $s['max_count']);
     $r = $by('lucky_clover'); eq(200, $r['code'], $r['body']); eq(true, $r['json']['ok']); eq($P + 28, $r['json']['state']['money']); eq(3, $r['json']['state']['seeds']['lucky_clover']); ok(!array_key_exists('seed_gained', $r['json']), 'pas de seed_gained');
     $r = $by('lucky_clover'); eq(200, $r['code']); eq(28, $r['json']['state']['money']); eq(4, $r['json']['state']['seeds']['lucky_clover']);
     $r = $by('lucky_clover'); eq(409, $r['code']); eq('insufficient_funds', $r['json']['error']); eq(28, $r['json']['state']['money'], 'aucun debit'); eq(4, $r['json']['state']['seeds']['lucky_clover']);
@@ -310,10 +310,10 @@ test('HTTP v8 buy_seed : succes, 409 x5 dans l ordre, CSRF, GET sans effet, FR',
     $r = act($base, $tok, ['action' => 'buy_seed', 'plant' => 'lucky_clover'], lang_h('fr'), $jar); eq('Pas assez d\'argent.', $r['json']['message']);
     $r = act($base, $tok, ['action' => 'buy_seed', 'plant' => 'clover'], lang_h('fr'), $jar); eq("Cette graine n'est pas en vente.", $r['json']['message']);
     // stock max : inventory_full sans debit (a 0 $ aussi)
-    $code = codeArr(base7(['money' => 0, 'discovered' => ['clover' => true, 'lucky_clover' => true], 'seeds' => ['lucky_clover' => 1000000], 'upgrades' => ['seed_shop' => 1]]));
+    $code = codeArr(base7(['money' => 0, 'discovered' => ['clover' => true, 'lucky_clover' => true], 'seeds' => ['lucky_clover' => \Game\Rules::MAX_COUNT], 'upgrades' => ['seed_shop' => 1]]));
     eq(200, act($base, $tok, ['action' => 'import', 'data' => $code], $J7, $jar)['code']);
     $r = $by('lucky_clover'); eq(409, $r['code']); eq('inventory_full', $r['json']['error']); eq(0, $r['json']['state']['money']);
-    $code = codeArr(base7(['money' => 500, 'discovered' => ['clover' => true, 'lucky_clover' => true], 'seeds' => ['lucky_clover' => 1000000], 'upgrades' => ['seed_shop' => 1]]));
+    $code = codeArr(base7(['money' => 500, 'discovered' => ['clover' => true, 'lucky_clover' => true], 'seeds' => ['lucky_clover' => \Game\Rules::MAX_COUNT], 'upgrades' => ['seed_shop' => 1]]));
     act($base, $tok, ['action' => 'import', 'data' => $code], $J7, $jar);
     $r = $by('lucky_clover'); eq('inventory_full', $r['json']['error']); eq(500, $r['json']['state']['money'], 'pas de debit au stock max');
     // 413 corps trop gros
@@ -518,10 +518,10 @@ test('HTTP v7 import : codes et statuts, aucun etat partiel, pas de state sur er
     $r = http('GET', "$base/api.php?action=import&data=" . urlencode($good), null, [], $jar); eq(200, $r['code'], 'GET ignore les parametres');
     eq($c0, $cells(), 'etat inchange apres toute la serie de rejets');
     // import hostile qui passe (clamps) : etat coherent, pas de 500
-    $hostile = codeArr(base7(['money' => 5000000000000, 'upgrades' => ['clover_speed' => 99, 'lucky_price' => 3], 'plants' => ['lucky_clover' => 5], 'mut_last' => -1e300,
+    $hostile = codeArr(base7(['money' => 5 * \Game\Rules::MAX_MONEY, 'upgrades' => ['clover_speed' => 99, 'lucky_price' => 3], 'plants' => ['lucky_clover' => 5], 'mut_last' => -1e300,
         'cells' => [mkc('lucky_clover', -1e300, 5e300, 600), null, null, null, null, null, null, null, null]]));
     $r = act($base, $tok, ['action' => 'import', 'data' => $hostile], $J7, $jar); eq(200, $r['code'], 'import hostile clamp : ' . substr($r['body'], 0, 200));
-    $s = gstate($base, $jar)['json']['state']; eq(1000000000000, $s['money'], 'money clampe'); eq(3, $s['upgrades']['clover_speed']['level'], 'niveau clampe');
+    $s = gstate($base, $jar)['json']['state']; eq(\Game\Rules::MAX_MONEY, $s['money'], 'money clampe'); eq(3, $s['upgrades']['clover_speed']['level'], 'niveau clampe');
     eq('Four-Leaf Clover', $s['plants_catalog']['lucky_clover']['name'], 'plante repare => decouverte');
     ok(is_finite((float)$s['grid']['cells'][0]['ready_at'] ?? 0), 'timestamps finis');
     $js = json_decode(gstate($base, $jar)['body']); ok($js !== null && !str_contains(gstate($base, $jar)['body'], 'INF'), 'JSON de sortie valide');

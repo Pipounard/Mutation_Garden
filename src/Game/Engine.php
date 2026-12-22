@@ -277,7 +277,8 @@ final class Engine
         return new ActionResult($s->with(['plants' => $plants, 'money' => $money, 'stats' => Stats::sale($s->stats, $plantId, $qty, $gain, $money)]), true);
     }
 
-    public static function buySeed(GameState $s, array $cat, float $now, string $plantId, ?callable $rng = null): ActionResult
+    /** $qty : nombre exact de graines (tout ou rien), ou 'max' = autant que l'argent et le stock le permettent. */
+    public static function buySeed(GameState $s, array $cat, float $now, string $plantId, ?callable $rng = null, int|string $qty = 1): ActionResult
     {
         $s = self::tick($s, $cat, $now, $rng);
         if (!isset($cat['plants'][$plantId])) {
@@ -293,16 +294,28 @@ final class Engine
         if (!Rules::seedShopOpen($cat, $s, $plantId)) {
             return self::fail($s, 'seed_shop_locked');
         }
-        if (($s->seeds[$plantId] ?? 0) >= Rules::MAX_COUNT) {
+        $room = Rules::MAX_COUNT - ($s->seeds[$plantId] ?? 0);
+        if ($room <= 0) {
             return self::fail($s, 'inventory_full');
         }
-        if ($s->money < $price) {
+        if ($qty === 'max') {
+            $n = min($room, $price > 0 ? intdiv($s->money, $price) : $room);
+        } elseif (is_int($qty) && $qty >= 1) {
+            if ($qty > $room) {
+                return self::fail($s, 'inventory_full');
+            }
+            $n = $qty;
+        } else {
+            return self::fail($s, 'insufficient_funds');
+        }
+        $total = $price * $n;
+        if ($n < 1 || $s->money < $total) {
             return self::fail($s, 'insufficient_funds');
         }
         $seeds = $s->seeds;
-        $seeds[$plantId] = ($seeds[$plantId] ?? 0) + 1;
-        $stats = Stats::plant(Stats::total($s->stats, ['spent_seeds' => $price]), $plantId, ['seeds_bought' => 1]);
-        return new ActionResult($s->with(['money' => $s->money - $price, 'seeds' => $seeds, 'stats' => $stats]), true);
+        $seeds[$plantId] = ($seeds[$plantId] ?? 0) + $n;
+        $stats = Stats::plant(Stats::total($s->stats, ['spent_seeds' => $total]), $plantId, ['seeds_bought' => $n]);
+        return new ActionResult($s->with(['money' => $s->money - $total, 'seeds' => $seeds, 'stats' => $stats]), true);
     }
 
     public static function buyUpgrade(GameState $s, array $cat, float $now, string $upgradeId, ?callable $rng = null): ActionResult

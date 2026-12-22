@@ -30,6 +30,26 @@ export function savePrefs(p) {
   }
 }
 
+// Notation des grands nombres : localStorage['jdm.numbers.v1'] = {"sci": bool}.
+const NUM_KEY = 'jdm.numbers.v1';
+
+export function loadNotation() {
+  try {
+    const data = JSON.parse(window.localStorage.getItem(NUM_KEY));
+    return data && typeof data === 'object' && data.sci === true ? 'sci' : 'short';
+  } catch {
+    return 'short';
+  }
+}
+
+export function saveNotation(n) {
+  try {
+    window.localStorage.setItem(NUM_KEY, JSON.stringify({ sci: n === 'sci' }));
+  } catch {
+    // ignoré : préférence valable pour la page seulement
+  }
+}
+
 export function applyTheme(theme) {
   const t = THEMES.includes(theme) ? theme : DEFAULTS.theme;
   document.documentElement.setAttribute('data-theme', t);

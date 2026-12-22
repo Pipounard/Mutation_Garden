@@ -6,7 +6,7 @@ return [
     'open_cost' => ['golden_orchid' => 2],
     'first_delay' => 60,
     'delay_base' => 300,
-    'delay_min' => 180,
+    'delay_min' => 150,
     'streak_window' => 1800,
     'perfect_bp' => 800,
     'rep_points' => [0, 5, 15, 35, 70, 120],
@@ -29,7 +29,7 @@ return [
     'upgrades' => [
         'market_frequency' => [
             'name' => ['en' => 'Steady Footfall', 'fr' => 'Affluence régulière'],
-            'description' => ['en' => 'Customers arrive 10% sooner per level (minimum 3 minutes).', 'fr' => 'Les clients arrivent 10 % plus vite par niveau (minimum 5 minutes).'],
+            'description' => ['en' => 'Customers arrive 10% sooner per level (minimum 2.5 minutes).', 'fr' => 'Les clients arrivent 10 % plus vite par niveau (minimum 2 min 30).'],
             'max_level' => 5, 'costs' => [30, 70, 120, 200, 300], 'min_rep' => 0,
         ],
         'market_deals' => [

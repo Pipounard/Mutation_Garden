@@ -1,6 +1,6 @@
 import { h, clear } from './dom.js';
-import { T, getLang } from './i18n.js';
-import { THEMES, LANGS, loadPrefs, savePrefs, applyTheme, getLeftHarvest, setLeftHarvest, AUTO_COLORS, loadAutoColors, saveAutoColors, applyAutoColors } from '../prefs.js';
+import { T, getLang, getNotation, setNotation } from './i18n.js';
+import { THEMES, LANGS, loadPrefs, savePrefs, saveNotation, applyTheme, getLeftHarvest, setLeftHarvest, AUTO_COLORS, loadAutoColors, saveAutoColors, applyAutoColors } from '../prefs.js';
 import { confirmDialog } from './modal.js';
 
 const MAX_LEN = 32768;
@@ -46,6 +46,7 @@ export function initOptions(root, api) {
       api.changeLang(id);
       syncLang();
       syncHarvest();
+      syncSci();
       syncColors();
     });
     langBtns.push({ id, el });
@@ -65,6 +66,21 @@ export function initOptions(root, api) {
     syncHarvest();
   });
   syncHarvest();
+
+  // Nombres : notation scientifique (bouton à bascule ON/OFF)
+  const sciBtn = h('button', { type: 'button', class: 'btn toggle-btn', id: 'opt-sci', 'aria-describedby': 'opt-sci-hint' });
+  const syncSci = () => {
+    const on = getNotation() === 'sci';
+    sciBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    sciBtn.textContent = on ? T.toggleOn : T.toggleOff;
+  };
+  sciBtn.addEventListener('click', () => {
+    setNotation(getNotation() === 'sci' ? 'short' : 'sci');
+    saveNotation(getNotation());
+    syncSci();
+    api.changeNotation?.();
+  });
+  syncSci();
 
   // Jeu : couleurs des cases du jardinier (récolte / replantation)
   const colors = loadAutoColors();
@@ -187,6 +203,13 @@ export function initOptions(root, api) {
     h(
       'section',
       { class: 'opt-section' },
+      i18n('h2', 'optNumbers'),
+      h('div', { class: 'toggle-row' }, i18n('label', 'sciNotation', { for: 'opt-sci' }), sciBtn),
+      i18n('p', 'sciNotationHint', { class: 'muted', id: 'opt-sci-hint' }),
+    ),
+    h(
+      'section',
+      { class: 'opt-section' },
       i18n('h2', 'optGameplay'),
       h('div', { class: 'toggle-row' }, i18n('label', 'leftHarvest', { for: 'opt-left-harvest' }), harvestBtn),
       i18n('p', 'leftHarvestHint', { class: 'muted', id: 'opt-left-harvest-hint' }),
@@ -215,6 +238,7 @@ export function initOptions(root, api) {
     sync() {
       syncLang();
       syncHarvest();
+      syncSci();
     },
   };
 }

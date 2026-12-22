@@ -249,7 +249,7 @@ test('v7 SaveCodec : chaque rejet a son code precis, et l ordre des controles', 
 });
 test('v7 SaveCodec : clamps et reparations (valeurs hostiles dans une forme valide)', function () use ($real7, $T7) {
     $d = fn(array $over) => dec7(codeArr(base7($over)));
-    $s = $d(['money' => 5000000000000]); ok($s instanceof GameState); eq(Rules::MAX_MONEY, $s->money, 'money > max clampe');
+    $s = $d(['money' => 5 * Rules::MAX_MONEY]); ok($s instanceof GameState); eq(Rules::MAX_MONEY, $s->money, 'money > max clampe');
     $s = $d(['money' => PHP_INT_MAX]); eq(Rules::MAX_MONEY, $s->money, 'PHP_INT_MAX clampe');
     $s = $d(['money' => -5]); ok($s instanceof GameState); eq(0, $s->money, 'money negatif => 0');
     $s = $d(['upgrades' => ['clover_speed' => 99, 'lucky_price' => -4, 'inconnu' => 5, 'lucky_seed' => '3']]);

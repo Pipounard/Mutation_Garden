@@ -27,6 +27,11 @@ final class ApiRequest
         'buy_mastery' => ['upgrade' => 'id'],
     ];
 
+    /** Champs facultatifs : absents => valeur par défaut côté handler. 'qty' = entier 1..MAX_COUNT ou "max". */
+    private const OPTIONAL = [
+        'buy_seed' => ['qty' => 'qty'],
+    ];
+
     private const GARDEN_ACTIONS = ['plant', 'harvest', 'remove', 'gardener_move', 'cell_config'];
 
     /** @return array<string,mixed>|array{error:string} action + champs, ou ['error'=>'bad_request'] */
@@ -54,6 +59,17 @@ final class ApiRequest
             }
             $out['garden'] = $data['garden'];
             $extra = 1;
+        }
+        foreach (self::OPTIONAL[$action] ?? [] as $key => $type) {
+            if (!array_key_exists($key, $data)) {
+                continue;
+            }
+            $v = $data[$key];
+            if ($type === 'qty' && $v !== 'max' && (!is_int($v) || $v < 1 || $v > Rules::MAX_COUNT)) {
+                return $bad;
+            }
+            $out[$key] = $v;
+            $extra++;
         }
         if (count($data) !== count($schema) + 1 + $extra) {
             return $bad;

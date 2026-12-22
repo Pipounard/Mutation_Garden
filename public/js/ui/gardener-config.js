@@ -46,8 +46,15 @@ function grid(s, gd, kind) {
     const rr = gr + dr;
     const cc = gc + dc;
     const i = rr * size + cc;
-    if (rr < 0 || cc < 0 || rr >= size || cc >= size || !zone.has(i)) {
+    const inside = rr >= 0 && cc >= 0 && rr < size && cc < size;
+    // Forme complète de la zone : croix au niveau 2, carré 3×3 au niveau 3+.
+    const inShape = gd.level >= 3 || dr === 0 || dc === 0;
+    if (inside ? !zone.has(i) : !inShape) {
       wrap.append(h('span', { class: 'gcfg-void', 'aria-hidden': 'true' }));
+      continue;
+    }
+    if (!inside) {
+      wrap.append(h('span', { class: 'gcfg-ghost', role: 'img', 'aria-disabled': 'true', 'aria-label': T.cfgOutside, title: T.cfgOutside }));
       continue;
     }
     const on = (cfgOf(s, g, i) & bit) !== 0;

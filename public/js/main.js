@@ -7,8 +7,8 @@ import { renderShop } from './ui/shop.js';
 import { renderBlueprints } from './ui/blueprints.js';
 import { renderMarket } from './ui/market.js';
 import { renderStats } from './ui/stats.js';
-import { T, getLang, applyStatic } from './ui/i18n.js';
-import { loadPrefs, applyTheme, applyLang, loadAutoColors, applyAutoColors } from './prefs.js';
+import { T, getLang, applyStatic, displayKey, setNotation } from './ui/i18n.js';
+import { loadPrefs, applyTheme, applyLang, loadAutoColors, applyAutoColors, loadNotation } from './prefs.js';
 import { initTabs, fitTabs } from './ui/tabs.js';
 import { initOptions } from './ui/options.js';
 
@@ -80,11 +80,12 @@ const actions = {
   buyUpgrade: (upgrade) => run(act('buy_upgrade', { upgrade })),
   moveGardener: (cell, garden = 0) => run(act('gardener_move', garden > 0 ? { cell, garden } : { cell })),
   configCell: (cell, garden, harvest, replant) => run(act('cell_config', garden > 0 ? { cell, garden, harvest, replant } : { cell, harvest, replant })),
-  buySeed: async (plant) => {
-    const r = await run(act('buy_seed', { plant }));
+  buySeed: async (plant, qty = 1) => {
+    const before = getState()?.seeds?.[plant] ?? 0;
+    const r = await run(act('buy_seed', qty === 1 ? { plant } : { plant, qty }));
     if (r.ok) {
       const s = getState();
-      toast(T.seedBought(s?.plants_catalog?.[plant]?.name ?? plant));
+      toast(T.seedBought(s?.plants_catalog?.[plant]?.name ?? plant, Math.max(1, (s?.seeds?.[plant] ?? 0) - before)));
     }
     return r;
   },
@@ -114,6 +115,7 @@ function syncStats(s) {
 const prefs = loadPrefs();
 applyTheme(prefs.theme);
 applyLang(prefs.lang);
+setNotation(loadNotation());
 applyAutoColors(loadAutoColors());
 applyStatic();
 
@@ -124,7 +126,7 @@ initGarden($('garden'), actions);
 function renderAll(s) {
   renderHeader($('header-stats'), s);
   renderGarden(s);
-  const key = JSON.stringify([getLang(), s.money, s.seeds, s.plants, s.upgrades, s.plants_catalog, s.locked_upgrades, s.max_count]);
+  const key = JSON.stringify([displayKey(), s.money, s.seeds, s.plants, s.upgrades, s.plants_catalog, s.locked_upgrades, s.max_count]);
   if (key !== shopKey) {
     shopKey = key;
     renderShop($('shop'), s, actions);
@@ -132,7 +134,7 @@ function renderAll(s) {
   renderMarket($('market'), s, actions);
   syncMarketTab(s);
   syncStats(s);
-  const bpKey = JSON.stringify([getLang(), s.money, s.plants, s.blueprints, s.plants_catalog, s.grid_size, s.market?.tokens ?? null]);
+  const bpKey = JSON.stringify([displayKey(), s.money, s.plants, s.blueprints, s.plants_catalog, s.grid_size, s.market?.tokens ?? null]);
   if (bpKey !== bpKeyLast) {
     bpKeyLast = bpKey;
     renderBlueprints($('blueprints'), s, actions);
@@ -146,6 +148,10 @@ const options = initOptions($('options'), {
   importSave: actions.importSave,
   reset: actions.reset,
   toast,
+  changeNotation: () => {
+    const s = getState();
+    if (s) renderAll(s);
+  },
   changeLang: (l) => {
     applyLang(l);
     applyStatic();

@@ -40,6 +40,20 @@ test('v8 buySeed : erreurs dans l ORDRE (premier echec gagne), aucun debit', fun
     $r2 = Engine::buySeed($r->state, $real8, $T8, 'lucky_clover', boom()); eq('inventory_full', $r2->error); eq(1000 - $P8, $r2->state->money);
     eq('insufficient_funds', Engine::buySeed(st8(['discovered' => DISC8, 'money' => 0]), $real8, $T8, 'lucky_clover', boom())->error);
 });
+test('buySeed en quantite : exact tout ou rien, max = argent et stock, stats', function () use ($real8, $T8, $P8) {
+    $s = st8(['discovered' => DISC8, 'money' => 25 * $P8 + 7]);
+    $r = Engine::buySeed($s, $real8, $T8, 'lucky_clover', boom(), 10); ok($r->ok); eq(15 * $P8 + 7, $r->state->money); eq(10, $r->state->seeds['lucky_clover']);
+    eq(10, $r->state->stats['plants']['lucky_clover']['seeds_bought']); eq(10 * $P8, $r->state->stats['spent_seeds']);
+    $r = Engine::buySeed($r->state, $real8, $T8, 'lucky_clover', boom(), 25); eq('insufficient_funds', $r->error, 'x25 sans assez : rien'); eq(15 * $P8 + 7, $r->state->money); eq(10, $r->state->seeds['lucky_clover']);
+    $r = Engine::buySeed($r->state, $real8, $T8, 'lucky_clover', boom(), 'max'); ok($r->ok); eq(7, $r->state->money, 'max : reste < prix'); eq(25, $r->state->seeds['lucky_clover']);
+    eq('insufficient_funds', Engine::buySeed($r->state, $real8, $T8, 'lucky_clover', boom(), 'max')->error, 'max sans fonds');
+    $n = st8(['discovered' => DISC8, 'money' => 1000 * $P8, 'seeds' => ['lucky_clover' => Rules::MAX_COUNT - 3]]);
+    eq('inventory_full', Engine::buySeed($n, $real8, $T8, 'lucky_clover', boom(), 10)->error, 'x10 depasse le stock');
+    $r = Engine::buySeed($n, $real8, $T8, 'lucky_clover', boom(), 'max'); ok($r->ok); eq(Rules::MAX_COUNT, $r->state->seeds['lucky_clover']); eq(997 * $P8, $r->state->money, 'max borne au stock');
+    eq('not_for_sale', Engine::buySeed(st8(['money' => 1000]), $real8, $T8, 'clover', boom(), 'max')->error);
+    eq('not_discovered', Engine::buySeed(st8(['money' => 1000]), $real8, $T8, 'lucky_clover', boom(), 'max')->error);
+    eq('insufficient_funds', Engine::buySeed($s, $real8, $T8, 'lucky_clover', boom(), 0)->error, 'qty 0 refuse');
+});
 test('v8 buySeed : graine achetee plantable, etat inchange sur echec, graine non revendable', function () use ($real8, $T8) {
     $s = st8(['discovered' => DISC8, 'money' => 50]);
     $r = Engine::buySeed($s, $real8, $T8 + 10, 'lucky_clover', boom()); ok($r->ok);

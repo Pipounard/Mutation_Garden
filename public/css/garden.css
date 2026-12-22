@@ -237,6 +237,7 @@ dialog.gardener-dialog h2 { margin-top: 0; }
 .gcfg-label.replant { border-left-color: var(--auto-replant); }
 .gcfg-grid { display: grid; grid-template-columns: repeat(var(--grid-size, 3), 4rem); gap: 3px; justify-content: center; }
 .gcfg-void { aspect-ratio: 1; }
+.gcfg-ghost { aspect-ratio: 1; box-sizing: border-box; border: 3px dashed var(--hard); opacity: .35; cursor: not-allowed; background: transparent; }
 .gcfg-cell {
   aspect-ratio: 1; min-width: 0; padding: 0;
   font: inherit; font-size: 1.6rem; color: var(--muted);

@@ -1,5 +1,5 @@
 import { h, clear } from './dom.js';
-import { T, getLang } from './i18n.js';
+import { T, getLang, displayKey } from './i18n.js';
 import { plantIcon } from './icons.js';
 import { formatShort, sellGain } from './format.js';
 import { resourceList } from './resource-item.js';
@@ -25,7 +25,7 @@ export function renderHeader(root, s) {
   quietOnce = false;
 }
 
-const currencyModels = (s) => (s.currencies ?? []).map((c) => ({ ...c, key: c.id, full: c.main, lang: getLang() }));
+const currencyModels = (s) => (s.currencies ?? []).map((c) => ({ ...c, key: c.id, full: c.main, lang: displayKey() }));
 
 function plantModels(s) {
   return Object.entries(s.plants_catalog)
@@ -34,7 +34,7 @@ function plantModels(s) {
     .map(({ id, p, tint }) => {
       const amount = s.plants[id] ?? 0;
       const value = sellGain(p.sell_price ?? 0, amount, p.sell_bonus_pct ?? 0);
-      return { key: id, isPlant: true, icon: plantIcon(s, id), name: p.name, amount, tint, value, category: p.category ?? null, lang: getLang() };
+      return { key: id, isPlant: true, icon: plantIcon(s, id), name: p.name, amount, tint, value, category: p.category ?? null, lang: displayKey() };
     });
 }
 

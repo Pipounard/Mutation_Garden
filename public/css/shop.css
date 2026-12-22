@@ -95,6 +95,9 @@ dialog.upgrade-dialog .dlg-actions .updet-buy:not(:disabled) { background: var(-
 .seed-card .seed-price { font-weight: 700; }
 .seed-card .seed-stock { font-size: .8rem; }
 .seed-card .btn { margin-top: auto; min-height: 2.4rem; }
+.section > summary.has-extra { display: flex; align-items: center; gap: .5rem; }
+.section > summary.has-extra .summary-title { flex: 1; }
+.seed-qty { min-width: 3.4rem; min-height: 1.8rem; padding: .1rem .5rem; font-size: .8rem; white-space: nowrap; }
 
 /* Plans */
 .bp-card {
@@ -153,7 +156,7 @@ dialog.upgrade-dialog .dlg-actions .updet-buy:not(:disabled) { background: var(-
 
 /* ---------- Mobile / tactile (schéma v13) ---------- */
 @media (pointer: coarse) {
-  .upgrade .btn, .seed-card .btn { min-height: 44px; }
+  .upgrade .btn, .seed-card .btn, .seed-qty { min-height: 44px; }
   .sell-row .slider, .sell-row .qty { min-height: 44px; }
   .maxed-toggle { min-height: 44px; }
   .maxed-box { width: 1.6rem; height: 1.6rem; }

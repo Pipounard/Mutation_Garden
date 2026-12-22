@@ -1,11 +1,12 @@
 import { h, clear } from './dom.js';
-import { T, getLang } from './i18n.js';
+import { T, getLang, displayKey } from './i18n.js';
 import { formatHMS } from './format.js';
 import { plantIcon, currencyIcon } from './icons.js';
 import { collapsible } from './collapse.js';
 import { createUpgradeCard, updateUpgradeCard } from './upgrade-card.js';
 import { openUpgradeDetail, refreshUpgradeDetail } from './upgrade-detail.js';
 import { customerSprite } from './customer-svg.js';
+import { loadView, saveView, MARKET_VIEW_KEY } from '../viewprefs.js';
 
 // Onglet Golden Market. Le serveur décide de tout (temps, prix, tirages, déblocages) : on affiche ce que contient s.market.
 // Le compte à rebours n'est qu'un affichage décroissant depuis next_in ; à zéro, on redemande l'état au serveur.
@@ -17,6 +18,7 @@ let baseAt = 0;
 let refreshed = false;
 let lastActions = null;
 let lastS = null;
+const view = loadView(MARKET_VIEW_KEY);
 
 // Fenêtre de détail : la même que pour les autres améliorations, payée en jetons.
 const DETAIL = {
@@ -148,18 +150,40 @@ function upgradesBlock(m, actions) {
   return [ups.el, ms.el];
 }
 
+// Filtre « Afficher les maximisées » : purement client, masque les cartes au niveau maximal (et une section entièrement masquée).
+function applyMaxed(root) {
+  for (const el of root.querySelectorAll('.market-up')) el.hidden = view.hide_maxed && el.classList.contains('is-maxed');
+  for (const sec of [...root.querySelectorAll('.market-ups'), ...root.querySelectorAll('.market-mastery')]) {
+    const cards = [...sec.querySelectorAll('.market-up')];
+    sec.hidden = view.hide_maxed && cards.length > 0 && cards.every((el) => el.hidden);
+  }
+}
+
+function viewBar(root) {
+  const box = h('input', { type: 'checkbox', id: 'show-maxed-market', class: 'maxed-box' });
+  box.checked = !view.hide_maxed;
+  box.addEventListener('change', () => {
+    view.hide_maxed = !box.checked;
+    saveView(view, MARKET_VIEW_KEY);
+    applyMaxed(root);
+  });
+  const label = h('label', { class: 'maxed-toggle', for: 'show-maxed-market' }, box, h('span', { text: T.showMaxed, 'data-i18n': 'showMaxed' }));
+  return h('div', { class: 'viewbar', role: 'group', 'aria-label': T.marketViewLabel, 'data-i18n-aria': 'marketViewLabel' }, label);
+}
+
 function renderOpen(root, s, actions) {
   const m = s.market;
   const wallet = h('div', { class: 'wallet' },
     h('span', { class: 'tokens', text: `${currencyIcon(s, 'tokens')} ${T.marketTokens(m.tokens)}` }),
     h('span', { class: 'rep', text: m.rep.next_at_points === null ? T.marketRepMax(m.rep.level, m.rep.points) : T.marketRep(m.rep.level, m.rep.points, m.rep.next_at_points) }));
-  root.append(wallet, stand(s, m, actions), ...upgradesBlock(m, actions));
+  root.append(wallet, stand(s, m, actions), viewBar(root), ...upgradesBlock(m, actions));
+  applyMaxed(root);
 }
 
 export function renderMarket(root, s, actions) {
   const m = s.market ?? { status: 'locked' };
   lastS = s;
-  const k = JSON.stringify([getLang(), m.status, m.status === 'open' ? { ...m, next_in: 0 } : m, s.plants_catalog]);
+  const k = JSON.stringify([displayKey(), m.status, m.status === 'open' ? { ...m, next_in: 0 } : m, s.plants_catalog]);
   if (k === key) {
     // même contenu : seul le décompte avance (l'état serveur a pu changer next_in)
     if (m.status === 'open' && m.customer === null && countEl && Math.abs(baseSeconds - (Date.now() - baseAt) / 1000 - m.next_in) > 2) startCountdown(countEl, m.next_in, actions);

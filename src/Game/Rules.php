@@ -13,8 +13,8 @@ final class Rules
     public const MUTATION_INTERVAL = 60;
     public const MAX_MUTATION_STEPS = 360;
     public const MAX_QTY = 1_000_000; // tout le stock possible en une vente
-    public const MAX_COUNT = 1000000;
-    public const MAX_MONEY = 1000000000000;
+    public const MAX_COUNT = 1000000000;
+    public const MAX_MONEY = 1000000000000000; // < 2^53 : exact en JSON/JS
     /** Multiplicateur de prix par niveau pour un catalogue sans 'economy'. */
     public const DEFAULT_GROWTH = 1.5;
     public const MAX_TOKENS = 1000000000;

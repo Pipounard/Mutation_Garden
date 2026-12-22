@@ -4,10 +4,11 @@ import { sellGain } from './format.js';
 import { canAfford, costLabel, missingLabel, openUpgradeDetail, refreshUpgradeDetail } from './upgrade-detail.js';
 import { createUpgradeCard, updateUpgradeCard } from './upgrade-card.js';
 import { T } from './i18n.js';
-import { loadView, saveView } from '../viewprefs.js';
+import { loadView, saveView, loadSeedQty, saveSeedQty, SEED_QTYS } from '../viewprefs.js';
 
 let built = false;
-let sellBody, seedsSec, seedsBody, upsBody, hintEl, showBox, lastS;
+let sellBody, seedsSec, seedsBody, upsBody, hintEl, showBox, lastS, lastActions, qtyBtn;
+let seedQty = loadSeedQty();
 const view = loadView();
 const GARDEN_KEY = '_garden';
 const GARDENER_KEY = '_gardener';
@@ -20,7 +21,15 @@ const sellRows = new Map(); // id -> {row, label, range, out, gain, btn, all, pr
 function buildOnce(root) {
   if (built) return;
   const b = collapsible('shop_sell', T.sell, 'sell');
-  const sd = collapsible('shop_seeds', T.seeds, 'seeds');
+  qtyBtn = h('button', { type: 'button', class: 'btn seed-qty' });
+  qtyBtn.addEventListener('click', (e) => {
+    e.preventDefault?.(); // dans le summary : ne replie pas la section
+    e.stopPropagation?.();
+    seedQty = SEED_QTYS[(SEED_QTYS.indexOf(seedQty) + 1) % SEED_QTYS.length];
+    saveSeedQty(seedQty);
+    if (lastS) renderSeeds(lastS, lastActions);
+  });
+  const sd = collapsible('shop_seeds', T.seeds, 'seeds', qtyBtn);
   const c = collapsible('shop_upgrades', T.upgrades, 'upgrades');
   sellBody = b.body;
   seedsSec = sd.el;
@@ -51,6 +60,7 @@ function buildViewBar() {
 export function renderShop(root, s, actions) {
   buildOnce(root);
   lastS = s;
+  lastActions = actions;
   renderSell(s, actions);
   renderSeeds(s, actions);
   renderUpgrades(s, actions);
@@ -78,6 +88,8 @@ function applyView(s) {
 
 // Cartes de graines créées une fois par plante puis mises à jour en place.
 function renderSeeds(s, actions) {
+  qtyBtn.textContent = T.seedQty(seedQty);
+  qtyBtn.setAttribute('aria-label', T.seedQtyAria(seedQty));
   const present = [];
   for (const [id, p] of Object.entries(s.plants_catalog)) {
     if (p.discovered === true && p.seed_free === false && typeof p.seed_price === 'number') present.push(id);
@@ -93,15 +105,20 @@ function renderSeeds(s, actions) {
         btn: h('button', { type: 'button', class: 'btn', text: T.buy, 'data-i18n': 'buy' }),
       };
       c.el = h('div', { class: 'seed-card', dataset: { plant: id } }, c.name, c.price, c.stock, c.btn);
-      c.btn.addEventListener('click', () => actions.buySeed(id));
+      c.btn.addEventListener('click', () => lastActions.buySeed(id, seedQty));
       seedCards.set(id, c);
     }
     const n = s.seeds[id] ?? 0;
     c.name.textContent = p.name;
-    c.price.textContent = T.costMoney(p.seed_price);
+    // Affichage seulement : le serveur recalcule et décide (prix, quantité, stock).
+    const room = Math.max(0, s.max_count - n);
+    const most = p.seed_price > 0 ? Math.min(room, Math.floor(s.money / p.seed_price)) : room;
+    const want = seedQty === 'max' ? Math.max(1, most) : seedQty;
+    c.price.textContent = T.costMoney(want * p.seed_price);
     c.stock.textContent = T.seedStock(n);
-    c.btn.setAttribute('aria-label', T.buyAria(p.name, p.seed_price));
-    c.btn.disabled = s.money < p.seed_price || n >= s.max_count;
+    c.btn.textContent = want === 1 && seedQty !== 'max' ? T.buy : T.buyN(want);
+    c.btn.setAttribute('aria-label', seedQty === 1 ? T.buyAria(p.name, p.seed_price) : seedQty === 'max' ? T.buyMaxAria(p.name, most) : T.buyQtyAria(p.name, want, want * p.seed_price));
+    c.btn.disabled = most < want;
   }
   for (const [id, c] of seedCards) {
     if (!present.includes(id)) {

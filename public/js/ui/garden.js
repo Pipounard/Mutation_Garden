@@ -1,14 +1,14 @@
 import { h, clear } from './dom.js';
 import { serverNow } from '../store.js';
 import { openMenu, closeMenu } from './menu.js';
-import { formatHMS } from './format.js';
+import { formatHMS, formatNum } from './format.js';
 import { plantIcon } from './icons.js';
 import { panZoom, DRAG_PX } from './panzoom.js';
 import { attachLongPress } from './gestures.js';
 import { gardenerSprite } from './gardener.js';
 import { openGardenerConfig, refreshGardenerConfig } from './gardener-config.js';
 import { getLeftHarvest } from '../prefs.js';
-import { T, getLang } from './i18n.js';
+import { T, getLang, displayKey } from './i18n.js';
 
 // Tous les jardins sont posés côte à côte sur le même plan déplaçable/zoomable.
 let root, stageEl, seedsEl;
@@ -408,7 +408,7 @@ function renderSeeds(s) {
       },
       h('span', { class: 'sachet-icon', 'aria-hidden': 'true', text: plantIcon(s, id) }),
       h('span', { class: 'sachet-name', 'aria-hidden': 'true', text: p.name }),
-      h('span', { class: 'sachet-count', 'aria-hidden': 'true', text: String(count) }),
+      h('span', { class: 'sachet-count', 'aria-hidden': 'true', text: formatNum(count) }),
     );
     if (!empty) {
       item.addEventListener('pointerdown', (e) => { lastSeedPointer = e.pointerType || 'mouse'; });
@@ -461,7 +461,7 @@ export function renderGarden(s) {
     selectedSeed = null;
   }
   // Pendant un drag on ne reconstruit pas la liste de graines (l'élément dragué doit rester dans le DOM).
-  const sk = JSON.stringify([getLang(), s.seeds, Object.entries(s.plants_catalog).map(([id, p]) => [id, p.discovered, p.name])]);
+  const sk = JSON.stringify([displayKey(), s.seeds, Object.entries(s.plants_catalog).map(([id, p]) => [id, p.discovered, p.name])]);
   if (sk !== seedsKey && !dragging) {
     seedsKey = sk;
     renderSeeds(s);

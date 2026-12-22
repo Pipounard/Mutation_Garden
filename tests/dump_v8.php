@@ -18,7 +18,7 @@ echo json_encode([
     'seeds' => $mk(['discovered' => $both, 'money' => 100, 'seeds' => ['lucky_clover' => 2]]),
     'seeds_exact' => $mk(['discovered' => $both, 'money' => $P]),
     'seeds_poor' => $mk(['discovered' => $both, 'money' => $P - 1]),
-    'seeds_full' => $mk(['discovered' => $both, 'money' => 1000, 'seeds' => ['lucky_clover' => 1000000]]),
+    'seeds_full' => $mk(['discovered' => $both, 'money' => 1000, 'seeds' => ['lucky_clover' => Game\Rules::MAX_COUNT]]),
     // clover_speed max (5/5), reste non max ; lucky decouvert
     'partial' => $mk(['discovered' => $both, 'money' => 10, 'upgrades' => ['clover_speed' => 5, 'clover_price' => 2, 'lucky_speed' => 1]]),
     // tout au max

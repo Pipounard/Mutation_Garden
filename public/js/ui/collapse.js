@@ -27,11 +27,12 @@ function writeOne(id, open) {
 }
 
 // Crée UNE fois une section repliable ; seul `body` est ensuite re-rempli par les rendus.
-export function collapsible(id, title, i18nKey = null) {
+// extra : nœud facultatif placé à droite du titre (le titre passe alors dans un span, pour applyStatic).
+export function collapsible(id, title, i18nKey = null, extra = null) {
   const saved = readAll();
   const open = id in saved ? saved[id] : true;
   const body = h('div', { class: 'section-body' });
-  const el = h('details', { class: 'section', dataset: { section: id }, open }, h('summary', { text: title, 'data-i18n': i18nKey }), body);
+  const el = h('details', { class: 'section', dataset: { section: id }, open }, extra ? h('summary', { class: 'has-extra' }, h('span', { class: 'summary-title', text: title, 'data-i18n': i18nKey }), extra) : h('summary', { text: title, 'data-i18n': i18nKey }), body);
   el.addEventListener('toggle', () => writeOne(id, el.open));
   return { el, body };
 }

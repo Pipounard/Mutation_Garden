@@ -1,5 +1,5 @@
 import { h, clear } from './dom.js';
-import { T, getLang } from './i18n.js';
+import { T, getLang, displayKey } from './i18n.js';
 import { plantIcon, currencyIcon } from './icons.js';
 import { formatNum, formatShort, sellGain } from './format.js';
 
@@ -172,7 +172,7 @@ function build(s) {
 
 /** Ne redessine que si une donnée a changé ; garde le défilement du tableau. */
 export function renderStats(root, s) {
-  const key = JSON.stringify([getLang(), s.stats, s.money, s.plants, s.seeds, s.upgrades, s.blueprints, s.market, (s.gardens ?? []).map((g) => g.cells.map((c) => c?.status ?? null))]);
+  const key = JSON.stringify([displayKey(), s.stats, s.money, s.plants, s.seeds, s.upgrades, s.blueprints, s.market, (s.gardens ?? []).map((g) => g.cells.map((c) => c?.status ?? null))]);
   if (keys.get(root) === key) return;
   const left = root.querySelectorAll('.stat-table-wrap')[0]?.scrollLeft ?? 0;
   let body;

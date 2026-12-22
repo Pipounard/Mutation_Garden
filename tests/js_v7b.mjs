@@ -88,8 +88,8 @@ const prefsMod = await imp('public/js/prefs.js');
   let nextRes = { ok: true, save: 'JDM7.abc.12345678', message: undefined };
   const api = { exportSave: async () => { calls.exp++; return nextRes; }, importSave: async (d) => { calls.imp.push(d); return nextRes; }, reset: async () => { calls.reset++; return { ok: true }; }, toast: (m) => calls.toast.push(m), changeLang: (l) => { calls.lang.push(l); i18n.setLang(l); } };
   const o = initOptions(rootEl, api);
-  eq(5, rootEl.querySelectorAll('section').length, '5 sections');
-  eq(['Theme', 'Language', 'Gameplay', 'Save and load', 'Hard reset'], rootEl.querySelectorAll('h2').map((x) => x.textContent), 'titres EN');
+  eq(6, rootEl.querySelectorAll('section').length, '6 sections');
+  eq(['Theme', 'Language', 'Numbers', 'Gameplay', 'Save and load', 'Hard reset'], rootEl.querySelectorAll('h2').map((x) => x.textContent), 'titres EN');
   const radios = (n) => rootEl.querySelectorAll('button').filter((b) => n === 'theme' ? 'theme' in b.dataset : /lang-btn/.test(b.className));
   eq(['meadow', 'night', 'autumn', 'ocean'], radios('theme').map((r) => r.dataset.theme), 'boutons themes = liste blanche'); eq(['en', 'fr'], radios('lang').map((r) => r.attrs.lang), 'boutons langues');
   ok(rootEl.querySelectorAll('.swatch').length === 4, '4 pastilles'); ok(rootEl.querySelectorAll('fieldset').length === 0 && rootEl.querySelectorAll('input').length === 0, 'ni fieldset ni radio');
@@ -109,7 +109,7 @@ const prefsMod = await imp('public/js/prefs.js');
   // langue
   radios('lang')[1].dispatch('click'); eq(['fr'], calls.lang, 'changeLang(fr)'); eq('fr', JSON.parse(store.get('jdm.prefs.v1')).lang, 'lang sauvegardee'); eq('ocean', JSON.parse(store.get('jdm.prefs.v1')).theme, 'theme conserve');
   i18n.applyStatic(rootEl); o.sync();
-  eq(['Thème', 'Langue', 'Jeu', 'Sauvegarde et chargement', 'Réinitialisation complète'], rootEl.querySelectorAll('h2').map((x) => x.textContent), 'titres FR apres changement de langue (applyStatic)');
+  eq(['Thème', 'Langue', 'Nombres', 'Jeu', 'Sauvegarde et chargement', 'Réinitialisation complète'], rootEl.querySelectorAll('h2').map((x) => x.textContent), 'titres FR apres changement de langue (applyStatic)');
   ok(radios('lang')[1].attrs['aria-pressed'] === 'true' && radios('lang')[0].attrs['aria-pressed'] === 'false', 'bouton langue synchronise');
   eq(['Prairie', 'Nuit', 'Automne', 'Océan'], rootEl.querySelectorAll('.choice').slice(0, 4).map((x) => x.textContent), 'noms des themes FR');
   i18n.setLang('en'); i18n.applyStatic(rootEl);
@@ -253,6 +253,15 @@ const attrs = (r) => { let o = ''; const w = (n) => { for (const [k, v] of Objec
     store3.setState(s2); renderGarden(s2);
     eq(nb, dlg.querySelectorAll('.gcfg-h').length, `niveau ${lv} : ${nb} case(s) affichee(s)`);
   }
+  // coin haut-gauche, niveau 2 : forme complete, 2 cases fantomes non cliquables
+  { const s2 = { ...st, gardener: { level: 2, garden: 0, cell: 0, zone: [0, 1, 3] } };
+    store3.setState(s2); renderGarden(s2);
+    const ghosts = dlg.querySelectorAll('.gcfg-ghost');
+    eq([3, 3], [dlg.querySelectorAll('.gcfg-h').length, dlg.querySelectorAll('.gcfg-r').length], 'coin : 3 cases reelles par grille');
+    eq(4, ghosts.length, 'coin : 2 fantomes par grille');
+    ok(ghosts.every((g) => g.attrs['aria-disabled'] === 'true' && g.attrs['aria-label'] === 'Outside the garden'), 'fantomes aria-disabled + libelle');
+    const n = calls.cfg.length; ghosts[0].dispatch('click'); await tick();
+    eq(n, calls.cfg.length, 'fantome non cliquable'); }
   // sans jardinier : rien
   const none = new FakeEl('div'); const m2 = await imp('public/js/ui/garden.js', '?gardener=2'); m2.initGarden(none, acts); m2.renderGarden(base);
   eq(0, none.querySelectorAll('.gardener').length, 'aucun jardinier sans amelioration');
@@ -360,8 +369,8 @@ const attrs = (r) => { let o = ''; const w = (n) => { for (const [k, v] of Objec
   { // ce qu'il manque pour payer : argent et plantes, carte et detail
     const el3 = new FakeEl('div'); const m3 = await imp('public/js/ui/shop.js', '?miss=1'); const cost = { money: 72100, plants: { clover: 9 } }; const st = (money, n) => ({ ...baseS, money, plants: { clover: n }, max_count: 1000, locked_upgrades: 0, upgrades: { clover_speed: { ...up(1, 0), next_cost: cost, levels: [0, 1, 2, 3].map((v) => ({ value: v, cost: v ? cost : null })) } } });
     const miss = () => el3.querySelectorAll('.missing')[0]; const act = { buyUpgrade() {} };
-    m3.renderShop(el3, st(70000, 4), act); eq('Missing: $2,100 + 5 Clover', miss().textContent, 'manque argent + plantes'); ok(!miss().hidden && /72,100/.test(el3.textContent), 'prix lisible');
-    m3.renderShop(el3, st(72100, 8), act); eq('Missing: 1 Clover', miss().textContent, 'manque une plante'); m3.renderShop(el3, st(1, 9), act); eq('Missing: $72,099', miss().textContent, 'manque argent');
+    m3.renderShop(el3, st(70000, 4), act); eq('Missing: $2,100 + 5 Clover', miss().textContent, 'manque argent + plantes'); ok(!miss().hidden && /72\.10k/.test(el3.textContent), 'prix lisible (k)');
+    m3.renderShop(el3, st(72100, 8), act); eq('Missing: 1 Clover', miss().textContent, 'manque une plante'); m3.renderShop(el3, st(1, 9), act); eq('Missing: $72.09k', miss().textContent, 'manque argent');
     const det = await imp('public/js/ui/upgrade-detail.js'); det.openUpgradeDetail(st(70000, 9), 'clover_speed', act); const d = document.body.querySelector('#upgrade-dialog') ?? document.getElementById('upgrade-dialog'); eq('Missing: $2,100', d.querySelectorAll('.missing')[0].textContent, 'detail : manque'); ok(d.querySelectorAll('.updet-buy')[0].disabled, 'detail : achat bloque');
     m3.renderShop(el3, st(72100, 9), act); ok(miss().hidden && miss().textContent === '', 'rien a afficher si payable'); ok(!el3.querySelectorAll('.upgrade .btn')[0]?.disabled, 'achat possible'); d.querySelectorAll('.updet-close')[0].dispatch('click');
   }
@@ -374,8 +383,10 @@ const attrs = (r) => { let o = ''; const w = (n) => { for (const [k, v] of Objec
   hdr.renderHeader(hEl, { ...baseS, currencies: [cash], market: { status: 'closed' } }); ok(!/Tokens|Rep\./.test(hEl.textContent), 'en-tete : rien si ferme');
   { // ecriture des nombres
     const { formatNum, formatShort } = await imp('public/js/ui/format.js'); const i18 = await imp('public/js/ui/i18n.js');
-    for (const [v, full, short] of [[0, '0', '0'], [9999, '9,999', '9,999'], [10000, '10,000', '10k'], [12399, '12,399', '12.3k'], [999999, '999,999', '999k'], [1000000, '1,000,000', '1M'], [4567890, '4,567,890', '4.56M'], [1e9, '1,000,000,000', '1B'], [5e15, '5,000,000,000,000,000', '5,000T'], [2.5, '2.5', '2.5']]) { eq(full, formatNum(v), 'formatNum ' + v); eq(short, formatShort(v), 'formatShort ' + v); }
-    i18.setLang('fr'); eq('1 234 567', formatNum(1234567).replace(/\u00a0/g, ' '), 'FR milliers'); eq('1,23 M', formatShort(1234567).replace(/\u00a0/g, ' '), 'FR court'); i18.setLang('en');
+    for (const [v, full, short] of [[0, '0', '0'], [9999, '9,999', '9,999'], [10000, '10.00k', '10.00k'], [12399, '12.39k', '12.39k'], [999999, '999.99k', '999.99k'], [1000000, '1.00M', '1.00M'], [4567890, '4.56M', '4.56M'], [1e9, '1.00B', '1.00B'], [1e12, '1.00T', '1.00T'], [5e15, '5.00Qa', '5.00Qa'], [2.5, '2.5', '2.5']]) { eq(full, formatNum(v), 'formatNum ' + v); eq(short, formatShort(v), 'formatShort ' + v); }
+    i18.setNotation('sci'); eq('1.23M', formatNum(1234567), 'sci : M garde'); eq('12.34k', formatNum(12345), 'sci : k garde'); eq('1.23e9', formatNum(1234567890), 'sci des 10^9'); eq('9.99e14', formatNum(999999999999999), 'sci 10^14'); eq('5.00e15', formatShort(5e15), 'sci 5.00e15'); eq('9,999', formatNum(9999), 'sci : exact sous 10 000'); eq('$1.23e9', i18.T.costMoney(1234567890), 'sci dans les dictionnaires'); eq('12.34k tokens', i18.T.costTokens(12345), 'tous les textes : k'); eq('Lv. 3/5', i18.T.level(3, 5), 'petits nombres inchanges'); eq('Seeds bought: 2.50M × X', i18.T.seedBought('X', 2500000), 'comparaison numerique conservee'); i18.setNotation('short');
+    eq('$1500', i18.T.costMoney(1500), 'dictionnaire : brut sous le million'); eq('$4.56M', i18.T.costMoney(4567890), 'dictionnaire : M'); eq('$2.50B', i18.T.costMoney(2.5e9), 'dictionnaire : B');
+    i18.setLang('fr'); eq('123,45 k', formatNum(123456).replace(/\u00a0/g, ' '), 'FR k'); eq('1,23e9', (i18.setNotation('sci'), formatNum(1234567890)), 'FR sci'); eq('2,50e9', formatNum(2.5e9), 'FR sci 2 decimales'); i18.setNotation('short'); eq('1,23 M', formatShort(1234567).replace(/\u00a0/g, ' '), 'FR court'); i18.setLang('en');
   }
   // barre de ressources : pilotee par les donnees, sans maximum
   {
@@ -390,7 +401,7 @@ const attrs = (r) => { let o = ''; const w = (n) => { for (const [k, v] of Objec
     hdr.renderHeader(el, mk(5));
     eq(N, shelf().length, 'barre : 100 plantes affichees'); ok(!/\?\?\?/.test(el.textContent), 'barre : plante non decouverte absente');
     eq(1, q('.res-main')[0].children.length, 'barre : une monnaie principale'); eq(11, q('.res-currencies')[0].children.length, 'barre : 11 autres monnaies');
-    ok(/1,234,567/.test(q('.res-main')[0].textContent) && /1\.23M/.test(q('.res-currencies')[0].textContent), 'barre : nombre entier en principal, court ailleurs');
+    ok(/1\.23M/.test(q('.res-main')[0].textContent) && /1\.23M/.test(q('.res-currencies')[0].textContent), 'barre : au-dela du million, ecriture courte partout');
     eq(0, q('.res-gain').length, 'barre : aucun gain au premier affichage');
     const tile = shelf()[0];
     hdr.renderHeader(el, mk(10)); ok(shelf()[0] === tile, 'barre : tuile conservee'); eq(1, q('.res-gain').length, 'barre : un seul gain'); ok(/\+5/.test(tile.textContent), 'barre : +5');

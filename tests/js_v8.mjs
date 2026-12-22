@@ -46,14 +46,27 @@ const sec = (el, id) => secs(el).find((d) => d.dataset.section === id);
   const st = structuredClone(EN.seeds); st.plants.lucky_clover = 2500; st.plants.clover = 3; const sa = await freshShop(); sa.render(st);
   const alls = sa.el.querySelectorAll('.sell-all'); eq(2, alls.length, 'un bouton Sell all par plante en stock'); eq('Sell all', alls[1].textContent, 'libelle Sell all');
   const ro = sa.el.querySelectorAll('.sell-row')[1]; const q = ro.querySelector('.qty'); const sl = ro.querySelector('.slider');
-  q.value = '1500'; q.dispatch('input'); eq('1500', sl.value, 'saisie => curseur'); ok(new RegExp(String(1500 * lp)).test(ro.querySelector('.gain').textContent), 'gain suit la saisie');
+  q.value = '1500'; q.dispatch('input'); eq('1500', sl.value, 'saisie => curseur'); ok(ro.querySelector('.gain').textContent.includes((await imp('public/js/ui/format.js')).formatNum(1500 * lp)), 'gain suit la saisie');
   q.value = '99999'; q.dispatch('input'); q.dispatch('change'); eq('2500', q.value, 'borne au stock'); q.value = ''; q.dispatch('input'); q.dispatch('change'); eq('2500', q.value, 'vide => derniere valeur');
   sl.value = '7'; sl.dispatch('input'); eq('7', q.value, 'curseur => saisie');
-  ok(new RegExp(String(2500 * lp)).test(alls[1].getAttribute('title')), 'gain total annonce'); alls[1].dispatch('click'); eq(['all:lucky_clover'], sa.calls, 'clic => sellAll(lucky_clover)');
+  ok(alls[1].getAttribute('title').includes((await imp('public/js/ui/format.js')).formatNum(2500 * lp)), 'gain total annonce'); alls[1].dispatch('click'); eq(['all:lucky_clover'], sa.calls, 'clic => sellAll(lucky_clover)');
   eq(1, cards.length, 'une seule carte : lucky_clover (decouverte, non gratuite)');
   ok(!/Sunflower|Moon Lily|Golden Orchid/.test(sh.el.textContent), 'aucune plante non decouverte dans le shop');
   const btn = cards[0].querySelector('button'); ok(btn.disabled === false, 'achat possible avec fonds');
   btn.dispatch('click'); eq(['lucky_clover'], sh.calls, 'clic => buySeed(lucky_clover)');
+  {
+    const bq = await freshShop(); const qs = []; const st = structuredClone(EN.seeds); const pr = st.plants_catalog.lucky_clover.seed_price; st.money = 30 * pr;
+    const m2 = await imp('public/js/ui/shop.js', '?bulk=' + (++inst)); const acts2 = { sell() {}, sellAll() {}, buyUpgrade() {}, buySeed: (id, q) => qs.push([id, q ?? 1]) }; m2.renderShop(bq.el, st, acts2);
+    const qb = bq.el.querySelector('.seed-qty'); ok(!!qb && /has-extra/.test(qb.parentNode.className), 'bouton de quantite dans l en-tete Graines');
+    const card = () => bq.el.querySelector('.seed-card'); const buy = () => card().querySelector('button'); const price = () => card().querySelector('.seed-price').textContent;
+    const seen = []; for (let i = 0; i < 6; i++) { seen.push([qb.textContent, price(), buy().disabled]); qb.dispatch('click'); }
+    eq(['×1', '×10', '×25', '×100', 'Max', '×1'], seen.map((x) => x[0]), 'cycle 1 -> 10 -> 25 -> 100 -> max -> 1');
+    eq(['$' + pr, '$' + 10 * pr, '$' + 25 * pr, '$' + 100 * pr, '$' + 30 * pr, '$' + pr], seen.map((x) => x[1]), 'prix = quantite x prix (max = 30)');
+    eq([false, false, false, true, false, false], seen.map((x) => x[2]), 'x100 non payable => desactive');
+    qb.dispatch('click'); buy().dispatch('click'); qb.dispatch('click'); qb.dispatch('click'); buy().dispatch('click');
+    eq([['lucky_clover', 25], ['lucky_clover', 'max']], qs, 'achat avec la quantite choisie');
+    eq('"max"', bq.win.localStorage._m.get('jdm.seedqty.v1'), 'quantite memorisee');
+  }
   const p = await freshShop(); p.render(EN.seeds_poor); ok(p.el.querySelector('.seed-card').querySelector('button').disabled === true, 'fonds insuffisants => desactive');
   const x = await freshShop(); x.render(EN.seeds_exact); ok(x.el.querySelector('.seed-card').querySelector('button').disabled === false, 'fonds exacts => actif');
   const f = await freshShop(); f.render(EN.seeds_full); ok(f.el.querySelector('.seed-card').querySelector('button').disabled === true, 'stock max => desactive');
